@@ -1,0 +1,24 @@
+[
+  {
+    "id": "chef-survivors",
+    "title": "Chef Survivors",
+    "description": "Survive 15 minutes on a haunted kitchen countertop. Your tools attack on their own: keep moving, level them up and fuse them, then beat the Health Inspector.",
+    "controls": "WASD, arrow keys, drag or gamepad to move. Esc or P to pause.",
+    "color": "#ffd24a",
+    "exclude": [
+      "dev",
+      "README.md"
+    ],
+    "source": "ChefSurvivors",
+    "cover": "cover.png"
+  },
+  {
+    "id": "gravity-well",
+    "title": "Gravity Well",
+    "description": "Start as a speck of dust and grow into a supermassive black hole, one tier at a time.",
+    "controls": "Mouse, plus WASD or arrow keys to move and Space to charge. Each tier plays differently.",
+    "color": "#7c5cff",
+    "source": "../Godot/gravity-well/build/web",
+    "cover": "cover.jpg"
+  }
+]

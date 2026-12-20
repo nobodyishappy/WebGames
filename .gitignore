@@ -1,0 +1,11 @@
+# This repository is public, so only the files listed here are ever included.
+/*
+!/.github/
+!/.gitattributes
+!/.gitignore
+!/README.md
+!/games.json
+!/manage.mjs
+!/site.json
+!/public/
+*.new/

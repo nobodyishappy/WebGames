@@ -1,0 +1,340 @@
+#!/usr/bin/env node
+// Adds games to the site, generates its pages and previews it. Run without arguments for help.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(ROOT, 'public');
+const GAMES = path.join(PUBLIC, 'games');
+const LIST = path.join(ROOT, 'games.json');
+const CONFIG = path.join(ROOT, 'site.json');
+
+const HELP = `Usage:
+  node manage.mjs add <build folder> [options]   Add a game, or replace it if the title exists
+      --title "My Game"        Name (default: folder name)
+      --description "..."      One or two sentences
+      --controls "..."         Shown next to the game
+      --color "#c2410c"        Accent for this game's play button
+      --cover <image>          16:9 picture for the home page
+      --exclude a,b            Top-level files or folders to leave out
+  node manage.mjs update <id>      Copy a game again from where it was added
+  node manage.mjs remove <id>      Take a game off the site
+  node manage.mjs build            Regenerate pages after editing games.json or site.json
+  node manage.mjs serve [port]     Preview at http://localhost:8080`;
+
+class UserError extends Error {}
+
+function readJson(file, fallback) {
+  if (!fs.existsSync(file)) return fallback;
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+  } catch (e) {
+    throw new UserError(`${path.basename(file)} is not valid JSON: ${e.message}`);
+  }
+}
+
+const slugify = (s) => s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const validId = (id) => typeof id === 'string' && id !== '' && id === slugify(id);
+
+function loadGames() {
+  const games = readJson(LIST, []);
+  if (!Array.isArray(games)) throw new UserError('games.json must be a list: [ ... ]');
+  const seen = new Set();
+  for (const g of games) {
+    // ids become folder names, so nothing but a plain slug is allowed
+    if (!validId(g.id)) throw new UserError(`games.json: "${g.id}" is not a valid id (use a-z, 0-9 and dashes)`);
+    if (seen.has(g.id)) throw new UserError(`games.json: "${g.id}" is listed twice`);
+    seen.add(g.id);
+  }
+  return games;
+}
+const saveGames = (games) => fs.writeFileSync(LIST, JSON.stringify(games, null, 2) + '\n');
+
+function findGame(games, id) {
+  const game = games.find((g) => g.id === id);
+  if (!game) throw new UserError(`No game "${id ?? ''}". Games: ${games.map((g) => g.id).join(', ') || 'none yet'}`);
+  return game;
+}
+
+function listFiles(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((e) => e.isFile())
+    .map((e) => path.join(e.parentPath, e.name));
+}
+
+// ---------- importing a build ----------
+
+const UNITY_COMPRESSED = /\.(data|wasm|framework\.js|symbols\.json)\.(br|gz)$/;
+const UNITY_FILL = `<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+#unity-container{position:fixed!important;inset:0!important;transform:none!important;width:100%!important;height:100%!important}
+#unity-canvas{width:100%!important;height:100%!important}
+#unity-footer{display:none!important}
+</style>
+`;
+
+function prepareBuild(dir) {
+  const indexFile = path.join(dir, 'index.html');
+  const original = fs.readFileSync(indexFile, 'utf8');
+  let html = original;
+
+  // Unity's .br/.gz files only load if the host sends special headers, which most static hosts
+  // don't. Unpacked files work everywhere, and hosts compress them in transit themselves.
+  for (const file of listFiles(dir).filter((f) => UNITY_COMPRESSED.test(f))) {
+    const data = fs.readFileSync(file);
+    fs.writeFileSync(file.slice(0, -3), file.endsWith('.br') ? zlib.brotliDecompressSync(data) : zlib.gunzipSync(data));
+    fs.rmSync(file);
+    const name = path.basename(file);
+    html = html.replaceAll(name, name.slice(0, -3));
+  }
+  // Unity's default page uses a fixed-size canvas; make it fill the player instead
+  if (html.includes('unity-canvas')) html = html.replace(/<\/head>/i, (m) => UNITY_FILL + m);
+  if (html !== original) fs.writeFileSync(indexFile, html);
+
+  if (/GODOT_THREADS_ENABLED\s*=\s*true/.test(html))
+    console.warn('Warning: this Godot export uses threads, which most static hosts cannot run.\n  Turn off "Thread Support" in the Web export preset and export again.');
+  for (const f of listFiles(dir)) {
+    const mb = fs.statSync(f).size / 2 ** 20;
+    if (mb > 100) console.warn(`Warning: ${path.basename(f)} is ${mb.toFixed(0)} MB. GitHub refuses files over 100 MB.`);
+  }
+}
+
+function importBuild(game) {
+  const source = path.resolve(ROOT, game.source);
+  if (!fs.existsSync(source) || !fs.statSync(source).isDirectory()) throw new UserError(`Folder not found: ${source}`);
+  if (!fs.existsSync(path.join(source, 'index.html')))
+    throw new UserError(`No index.html in ${source}\n  Point to the exported web build, not the engine project.`);
+  if (!path.relative(source, PUBLIC).startsWith('..') && !path.isAbsolute(path.relative(source, PUBLIC)))
+    throw new UserError('That folder contains this site itself. Point to the game build only.');
+
+  const target = path.join(GAMES, game.id, 'build');
+  const incoming = target + '.new';
+  const skip = new Set(game.exclude ?? []);
+  fs.rmSync(incoming, { recursive: true, force: true });
+  fs.mkdirSync(incoming, { recursive: true });
+  try {
+    for (const name of fs.readdirSync(source)) {
+      if (skip.has(name)) continue;
+      fs.cpSync(path.join(source, name), path.join(incoming, name), {
+        recursive: true,
+        filter: (f) => !path.basename(f).startsWith('.') && path.basename(f) !== 'node_modules',
+      });
+    }
+    prepareBuild(incoming);
+    fs.rmSync(target, { recursive: true, force: true });
+    fs.renameSync(incoming, target);
+  } finally {
+    fs.rmSync(incoming, { recursive: true, force: true });
+  }
+}
+
+function setCover(game, file) {
+  const ext = path.extname(file).toLowerCase();
+  if (!['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif'].includes(ext)) throw new UserError('The cover must be a png, jpg, webp, gif or avif image.');
+  if (!fs.existsSync(file)) throw new UserError(`Cover not found: ${file}`);
+  fs.mkdirSync(path.join(GAMES, game.id), { recursive: true });
+  const old = game.cover;
+  game.cover = `cover${ext}`;
+  fs.copyFileSync(file, path.join(GAMES, game.id, game.cover));
+  if (old && old !== game.cover) fs.rmSync(path.join(GAMES, game.id, path.basename(old)), { force: true });
+}
+
+function add(args) {
+  const text = { type: 'string' };
+  const { values: o, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { title: text, description: text, controls: text, color: text, cover: text, exclude: text },
+  });
+  if (positionals.length !== 1) throw new UserError('Give exactly one build folder, in quotes if it contains spaces.');
+  if (o.color && !/^#[0-9a-f]{6}$/i.test(o.color)) throw new UserError('--color must look like #c2410c');
+  const source = path.resolve(positionals[0]);
+  const title = o.title ?? path.basename(source);
+  const id = slugify(title);
+  if (!id) throw new UserError('The title needs at least one letter a-z or digit.');
+
+  const games = loadGames();
+  const existing = games.find((g) => g.id === id);
+  const game = existing ?? { id, title, description: '', controls: '', color: '#b4371f' };
+  for (const k of ['title', 'description', 'controls', 'color']) if (o[k] !== undefined) game[k] = o[k];
+  if (o.exclude !== undefined) game.exclude = o.exclude.split(',').map((s) => s.trim()).filter(Boolean);
+  // relative, so publishing this project doesn't reveal your user folder
+  game.source = path.relative(ROOT, source).replaceAll('\\', '/');
+  if (o.cover && !fs.existsSync(o.cover)) throw new UserError(`Cover not found: ${o.cover}`);
+
+  importBuild(game);
+  if (o.cover) setCover(game, path.resolve(o.cover));
+  if (!existing) games.push(game);
+  saveGames(games);
+  build();
+  console.log(`${existing ? 'Updated' : 'Added'} "${game.title}" (${id})`);
+}
+
+function update([id]) {
+  importBuild(findGame(loadGames(), id));
+  build();
+  console.log(`Updated ${id}`);
+}
+
+function remove([id]) {
+  const games = loadGames();
+  const game = findGame(games, id);
+  saveGames(games.filter((g) => g !== game));
+  fs.rmSync(path.join(GAMES, game.id), { recursive: true, force: true });
+  build();
+  console.log(`Removed ${id}. The original in ${game.source} is untouched.`);
+}
+
+// ---------- pages ----------
+
+function page({ site, title, description, base, image, url, body, color }) {
+  const full = site.url ? site.url.replace(/\/*$/, '/') : '';
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">${full ? `
+<meta property="og:url" content="${esc(full + url)}">` : ''}${full && image ? `
+<meta property="og:image" content="${esc(full + image)}">
+<meta name="twitter:card" content="summary_large_image">` : ''}
+<link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${base}assets/style.css">
+</head>
+<body${color ? ` style="--game:${esc(color)};--on-game:${readableOn(color)}"` : ''}>
+${body}
+</body>
+</html>
+`;
+}
+
+function readableOn(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000' : '#fff';
+}
+
+function cover(g, base, eager) {
+  return g.cover
+    ? `<img src="${base}${esc(g.cover)}" alt="" width="1280" height="720"${eager ? '' : ' loading="lazy"'}>`
+    : `<span class="no-cover" aria-hidden="true">${esc(g.title)}</span>`;
+}
+
+function build() {
+  const site = { title: 'My Games', tagline: '', url: '', ...readJson(CONFIG, {}) };
+  const games = loadGames();
+  for (const g of games) {
+    g.title ||= g.id;
+    if (!/^#[0-9a-f]{6}$/i.test(g.color ?? '')) g.color = '#b4371f';
+    const dir = path.join(GAMES, g.id, 'build');
+    if (!fs.existsSync(path.join(dir, 'index.html'))) throw new UserError(`"${g.id}" is in games.json but has no build. Run: node manage.mjs update ${g.id}`);
+    const mb = listFiles(dir).reduce((n, f) => n + fs.statSync(f).size, 0) / 2 ** 20;
+    g.size = mb < 1 ? 'Under 1 MB' : `${Math.round(mb)} MB`;
+  }
+
+  const cards = games.map((g, i) => `  <li><a class="card" href="games/${g.id}/index.html" style="--game:${g.color};--on-game:${readableOn(g.color)}">
+    <span class="cover">${cover(g, `games/${g.id}/`, i < 2)}</span>
+    <span class="card-title">${esc(g.title)}</span>
+    <span class="card-text">${esc(g.description)}</span>
+  </a></li>`).join('\n');
+
+  fs.writeFileSync(path.join(PUBLIC, 'index.html'), page({
+    site, title: site.title, description: site.tagline, base: '', url: '',
+    image: games[0]?.cover && `games/${games[0].id}/${games[0].cover}`,
+    body: `<header class="masthead">
+  <h1>${esc(site.title)}</h1>${site.tagline ? `
+  <p>${esc(site.tagline)}</p>` : ''}
+</header>
+<main>
+${games.length ? `<ul class="games">\n${cards}\n</ul>` : '<p class="empty">No games here yet.</p>'}
+</main>`,
+  }));
+
+  for (const g of games) {
+    fs.writeFileSync(path.join(GAMES, g.id, 'index.html'), page({
+      site, title: `${g.title} – ${site.title}`, description: g.description, base: '../../', color: g.color,
+      url: `games/${g.id}/`, image: g.cover && `games/${g.id}/${g.cover}`,
+      body: `<nav class="back"><a href="../../index.html">← ${esc(site.title)}</a></nav>
+<main class="player">
+  <div class="stage" id="stage" data-src="build/index.html" data-title="${esc(g.title)}">
+    <span class="cover">${cover(g, '', true)}</span>
+    <button class="play" id="play" type="button">Play</button>
+    <button class="leave" id="leave" type="button" hidden>Exit full screen</button>
+  </div>
+  <div class="details">
+    <div class="heading">
+      <h1>${esc(g.title)}</h1>
+      <button class="fullscreen" id="fullscreen" type="button" hidden>Full screen</button>
+    </div>
+    <p class="about">${esc(g.description)}</p>
+    <dl>${g.controls ? `
+      <div><dt>Controls</dt><dd>${esc(g.controls)}</dd></div>` : ''}
+      <div><dt>Download</dt><dd>${g.size}</dd></div>
+    </dl>
+  </div>
+</main>
+<script src="../../assets/player.js"></script>`,
+    }));
+  }
+  fs.writeFileSync(path.join(PUBLIC, '.nojekyll'), ''); // GitHub Pages: serve files untouched
+}
+
+// ---------- preview ----------
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav',
+  '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+};
+
+function serve([portArg = '8080']) {
+  const port = Number(portArg);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new UserError(`Not a port number: ${portArg}`);
+  build();
+  http.createServer((req, res) => {
+    const fail = (code) => res.writeHead(code, { 'Content-Type': 'text/plain' }).end(http.STATUS_CODES[code]);
+    let pathname;
+    try { pathname = decodeURIComponent(req.url.split('?')[0]); } catch { return fail(400); }
+    let file = path.join(PUBLIC, pathname);
+    if (pathname.includes('\0') || (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep))) return fail(404);
+    let stat = fs.statSync(file, { throwIfNoEntry: false });
+    if (stat?.isDirectory()) {
+      if (!pathname.endsWith('/')) return res.writeHead(301, { Location: encodeURI(pathname.replace(/^\/+/, '/')) + '/' }).end();
+      file = path.join(file, 'index.html');
+      stat = fs.statSync(file, { throwIfNoEntry: false });
+    }
+    if (!stat?.isFile()) return fail(404);
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'Content-Length': stat.size, 'Cache-Control': 'no-store' });
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+  }).on('error', (e) => {
+    console.error(e.code === 'EADDRINUSE' ? `Port ${port} is busy. Try: node manage.mjs serve ${port + 1}` : e.message);
+    process.exit(1);
+  }).listen(port, 'localhost', () => console.log(`Preview: http://localhost:${port}  (Ctrl+C to stop)`));
+}
+
+const commands = { add, update, remove, build: () => { build(); console.log('Pages rebuilt.'); }, serve };
+const [name, ...rest] = process.argv.slice(2);
+try {
+  if (Object.hasOwn(commands, name ?? '')) commands[name](rest);
+  else {
+    console.log(HELP);
+    if (name && !['help', '--help', '-h'].includes(name)) process.exitCode = 1;
+  }
+} catch (e) {
+  if (!(e instanceof UserError) && !e.code?.startsWith('ERR_PARSE_ARGS')) throw e;
+  console.error(`Error: ${e.message}`);
+  process.exitCode = 1;
+}
