@@ -18,7 +18,10 @@
     "description": "Start as a speck of dust and grow into a supermassive black hole, one tier at a time.",
     "controls": "Mouse, plus WASD or arrow keys to move and Space to charge. Each tier plays differently.",
     "color": "#7c5cff",
-    "source": "../Godot/gravity-well/build/web",
-    "cover": "cover.jpg"
+    "source": "GravityWell",
+    "cover": "cover.jpg",
+    "exclude": [
+      "test"
+    ]
   }
 ]
