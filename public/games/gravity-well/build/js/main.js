@@ -8,6 +8,9 @@ import { ui } from "./ui.js";
 import { createTier } from "./tiers/index.js";
 
 const $ = (id) => document.getElementById(id);
+try {
+  sessionStorage.removeItem("gravity-well.tries"); // everything loaded (see index.html)
+} catch {}
 const world = $("world");
 const overlay = $("overlay").getContext("2d");
 const burst = $("burst").getContext("2d");

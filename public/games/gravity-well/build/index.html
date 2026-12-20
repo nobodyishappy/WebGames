@@ -6,7 +6,19 @@
 <title>Gravity Well</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23b380ff'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23000'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
-<script type="module" src="js/main.js"></script>
+<script>
+// If a file fails to load (a brief server or connection problem), try again a few times.
+function loadFailed() {
+  let tries = 3;
+  try {
+    tries = Number(sessionStorage.getItem("gravity-well.tries")) || 0;
+    sessionStorage.setItem("gravity-well.tries", tries < 3 ? tries + 1 : 0);
+  } catch {}
+  if (tries < 3) setTimeout(() => location.reload(), 600 * (tries + 1));
+  else document.body.innerHTML = '<p class="broken">Gravity Well couldn\'t load. Check your connection.<br><button type="button" onclick="location.reload()">Try again</button></p>';
+}
+</script>
+<script type="module" src="js/main.js" onerror="loadFailed()"></script>
 </head>
 <body>
 <canvas id="world" aria-label="Gravity Well game"></canvas>
