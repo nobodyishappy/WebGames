@@ -1,20 +1,22 @@
 :root {
-  color-scheme: light dark;
-  --page: #dde4e3;
-  --ink: #14211f;
-  --muted: #4a5a57;
-  --line: #b3c0bd;
-  --game: #14211f;
+  color-scheme: dark;
+  --wood: #211d1b;
+  --wood-edge: #4d4540;
+  --back: #171413; /* back panel of the bookcase */
+  --shade: #080706;
+  --upright: clamp(0.6rem, 2vw, 1.75rem);
+  --ink: #f3eee6;
+  --muted: #b8aea3;
+  --shell: #d9d6c8;
+  --shell-dark: #b4b09f;
+  --shell-ink: #35332b;
+  --game: #b4371f;
   --on-game: #fff;
   --gutter: clamp(1rem, 4vw, 3.5rem);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #14201e;
-    --ink: #e6eeec;
-    --muted: #9db0ac;
-    --line: #344642;
-  }
+  --unit: 1rem; /* console size */
+  --table: 1.5rem; /* front edge of the surface under the console */
+  --deck: calc(var(--unit) * 8.6 + 1rem + var(--table));
+  --display: "Avenir Next Condensed", Bahnschrift, "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -23,69 +25,289 @@
 body {
   margin: 0;
   min-height: 100vh;
-  padding-bottom: 4rem;
-  background: var(--page);
+  background: var(--wood);
   color: var(--ink);
   font: 1.0625rem/1.55 "Avenir Next", "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
 }
-
-h1, .card-title, .no-cover {
-  font-family: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", Roboto, system-ui, sans-serif;
-  font-weight: 750;
-  letter-spacing: -0.025em;
-  line-height: 1.08;
-  text-wrap: balance;
-}
-h1 { margin: 0; }
+h1, .name, .no-cover, .badge { font-family: var(--display); font-stretch: condensed; font-weight: 700; line-height: 1.05; }
+h1 { margin: 0; text-wrap: balance; }
 p { margin: 0; text-wrap: pretty; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
-/* Home */
+/* Shelf */
 
-.masthead { padding: clamp(2rem, 6vw, 4.5rem) var(--gutter) clamp(1.5rem, 4vw, 3rem); }
-.masthead h1 { font-size: clamp(2.5rem, 7vw, 5rem); }
-.masthead p { margin-top: 0.75rem; max-width: 46ch; color: var(--muted); font-size: 1.1875rem; }
-
-.games {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
-  gap: clamp(2rem, 4vw, 3.5rem) clamp(1.25rem, 2.5vw, 2.25rem);
-  margin: 0;
-  padding: 0 var(--gutter);
-  list-style: none;
+.home { display: flex; flex-direction: column; }
+.home main {
+  flex: 1;
+  /* runs down behind the console to the surface it stands on */
+  margin-bottom: calc(var(--table) - var(--deck));
+  padding-bottom: calc(var(--deck) + 1rem);
+  border: solid var(--wood);
+  border-width: 0 var(--upright);
+  background: var(--back);
 }
-.card { display: block; text-decoration: none; }
-.card .cover { border-radius: 10px; transition: box-shadow 0.15s; }
-.card:hover .cover { box-shadow: 0 0 0 5px var(--game); }
-.card-title { display: block; margin-top: 1rem; font-size: 1.625rem; }
-.card-text { display: block; margin-top: 0.35rem; max-width: 52ch; color: var(--muted); }
-.empty { padding: 0 var(--gutter); color: var(--muted); }
+.masthead { padding: clamp(1.5rem, 4vw, 3rem) var(--gutter) clamp(0.5rem, 2vw, 1.5rem); }
+.masthead h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); }
+.masthead p { margin-top: 0.4rem; max-width: 46ch; color: var(--muted); font-size: 1.125rem; }
+.empty { padding: 2rem var(--gutter); }
 
-.cover { display: block; overflow: hidden; aspect-ratio: 16 / 9; background: var(--game); }
-.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.no-cover {
+/* Cases stand spine out. Every row is the same height, so the boards can be one repeating
+   background */
+.shelf {
+  --spine: 15rem; /* spine height; the width is a fifth of it */
+  --board: 1.25rem;
+  --row: calc(var(--spine) + 3.5rem);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, calc(var(--spine) / 5));
+  grid-auto-rows: var(--row);
+  column-gap: 0.3rem;
+  align-items: end;
+  margin: 0;
+  padding: 0 calc(var(--gutter) - var(--upright));
+  list-style: none;
+  /* shadow under the board above, back panel, then the board itself */
+  background: repeating-linear-gradient(
+    var(--shade) 0,
+    var(--back) 7rem calc(var(--row) - var(--board)),
+    var(--wood-edge) calc(var(--row) - var(--board)) calc(var(--row) - var(--board) + 4px),
+    var(--wood) calc(var(--row) - var(--board) + 4px) var(--row));
+}
+/* the same shadow under the lowest board */
+.shelf { position: relative; }
+.shelf::after { content: ""; position: absolute; inset: 100% 0 auto; height: 7rem; background: linear-gradient(var(--shade), var(--back)); }
+.shelf li { padding-bottom: var(--board); }
+.box { display: block; height: var(--spine); font-size: calc(var(--spine) / 15); text-decoration: none; transition: translate 0.18s ease-out; }
+a.box:hover, a.box:focus-visible { translate: 0 -1.1rem; }
+
+/* Spine: 3em by 15em at any size. A printed card inside a clear plastic case */
+.spine {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 0.35em 0.28em;
+  border: 1px solid #ffffff73;
+  border-radius: 0.2em;
+  background: #cfe3e33d;
+}
+/* light catching the plastic */
+.spine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fff6 0 0.14em, transparent 0.14em 0.5em, #ffffff2e 0.5em 0.85em, transparent 0.85em calc(100% - 0.12em), #0005 calc(100% - 0.12em));
+  pointer-events: none;
+}
+.insert-card { display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--game); color: var(--on-game); font-family: var(--display); font-stretch: condensed; font-weight: 700; line-height: 1; }
+.spine-brand, .spine-title { display: flex; align-items: center; writing-mode: vertical-rl; }
+.spine-brand { flex: none; justify-content: center; max-height: 5.5em; padding: 0.5em 0; overflow: hidden; background: #f4f1e6; color: #23211c; font-size: 0.9em; white-space: nowrap; }
+.spine-title { flex: 1; min-height: 0; padding: 0.4em 0; overflow: hidden; font-size: 1.35em; }
+.spine-title.medium { font-size: 1.1em; }
+.spine-title.long { font-size: 0.95em; }
+.spine-foot { flex: none; height: 0.95em; margin: 0 0.25em 0.3em; border-radius: 0.1em; background: linear-gradient(#b4371f, #b4371f) center / 60% 0.16em no-repeat #f4f1e6; }
+
+/* Front of a case: 12em wide at any size, so the shelf and the opened case match */
+.front {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 0.35em solid #23211c;
+  border-left-width: 0.95em;
+  border-radius: 0.3em 0.6em 0.6em 0.3em;
+  background: var(--game);
+  color: var(--on-game);
+  font-size: calc(var(--w) / 12);
+}
+.front-title { display: flex; flex: none; align-items: center; height: 2.9em; padding: 0 0.5em; overflow: hidden; font: 700 1.45em/1 var(--display); font-stretch: condensed; }
+.front .cover { flex: 1; min-height: 0; }
+.front .no-cover { visibility: hidden; }
+
+/* Opened case. It sits behind the console, which stays lit above the dimmed shelf */
+
+.case {
+  --w: min(21rem, (100vw - 2rem) / 2);
+  --h: min(29rem, 100vh - var(--deck) - 2rem);
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0 0 var(--deck);
+  border: 0;
+  overflow: hidden;
+  background: #000000b8;
+  color: var(--ink);
+  perspective: 110rem;
+}
+.case[open] { display: grid; place-items: center; }
+.spread { position: relative; width: calc(var(--w) * 2); height: var(--h); transform-style: preserve-3d; }
+.tray, .lid { position: absolute; right: 0; bottom: 0; width: var(--w); height: var(--h); }
+.tray {
   display: grid;
   place-items: center;
-  height: 100%;
-  padding: 1.5rem;
-  color: var(--on-game);
-  font-size: clamp(1.75rem, 5vw, 3rem);
-  text-align: center;
+  container-type: size;
+  border: 0.6rem solid #23211c;
+  border-left-width: 0.35rem;
+  border-radius: 0 1rem 1rem 0;
+  background: #37342c;
+  box-shadow: inset 0 0.4rem 0 #2b2922, 0 0 0 1px #5d564c;
 }
+.lid { transform-origin: 0 50%; transform-style: preserve-3d; transform: rotateY(-180deg) translateZ(-1px); } /* turned over, -1px is towards the visitor */
+/* the spine, at a right angle to the front: seen only while the case turns */
+.case-side {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--h) / 5);
+  height: var(--h);
+  font-size: calc(var(--h) / 15);
+  transform-origin: 0 50%;
+  transform: translateZ(calc(var(--h) / -5)) rotateY(-90deg);
+  backface-visibility: hidden;
+}
+.lid-front, .manual { position: absolute; inset: 0; backface-visibility: hidden; }
+.manual {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 0.6rem solid #23211c;
+  border-right-width: 0.35rem;
+  border-radius: 1rem 0 0 1rem;
+  background: #f4f1e6;
+  color: #22262b;
+  box-shadow: 0 0 0 1px #5d564c;
+  transform: rotateY(180deg);
+}
+.manual-text { flex: 1; min-height: 0; width: 100%; overflow-y: auto; color-scheme: light; scrollbar-width: thin; }
+.manual h2 { margin: 0 0 0.6rem; font: 700 2rem/1 var(--display); font-stretch: condensed; text-wrap: balance; }
+.manual p, .manual dl { font-size: 1rem; line-height: 1.45; }
+.manual dl { display: grid; gap: 0.6rem; margin-top: 1rem; }
+.manual dt { color: #5a5c57; }
+.close { flex: none; padding: 0.45rem 1rem; background: #dcd7c5; color: #22262b; }
+.close:hover { background: #cbc5af; }
+.manual :focus-visible { outline-color: #22262b; outline-offset: 2px; }
+
+.insert { display: grid; justify-items: center; gap: 1rem; text-decoration: none; }
+.insert .cart { font-size: calc(min(62cqw, 58cqh) / 12.5); transition: translate 0.18s ease-out; }
+.insert:hover .cart { translate: 0 -0.5em; }
+.insert-text { padding: 0.4rem 2rem; border-radius: 8px; background: var(--game); color: var(--on-game); font-size: 1.125rem; font-weight: 650; }
+.insert:hover .insert-text { box-shadow: 0 0 0 3px var(--on-game); }
+
+/* Cartridge: 12.5em wide at any size */
+.cart {
+  position: relative;
+  display: block;
+  width: 12.5em;
+  padding: 1.5em 0.7em 2em;
+  border-radius: 0.75em 0.75em 0.25em 0.25em;
+  background: var(--game);
+  box-shadow: inset 0 -0.5em 0 color-mix(in srgb, var(--game), #000 25%), inset 0 0.2em 0 color-mix(in srgb, var(--game), #fff 35%);
+}
+/* grip ridges, and the arrow showing which way it goes in */
+.cart::before {
+  content: "";
+  position: absolute;
+  inset: 0.55em 1.5em auto;
+  height: 0.5em;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--game), #000 28%) 0 0.3em, transparent 0.3em 0.65em);
+}
+.cart::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0.85em;
+  width: 1.1em;
+  height: 0.65em;
+  translate: -50% 0;
+  background: color-mix(in srgb, var(--game), #000 35%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.label { display: flex; flex-direction: column; overflow: hidden; border-radius: 0.35em; background: #f4f1e6; color: #22262b; }
+.label .cover { aspect-ratio: 4 / 3; }
+.name { display: flex; align-items: center; height: 2.2em; padding: 0 0.5em; overflow: hidden; font-size: 1.2em; line-height: 1; }
+
+.cover { display: block; overflow: hidden; background: var(--game); }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.no-cover { display: grid; place-items: center; height: 100%; padding: 0.5em; color: var(--on-game); font-size: 1.6em; text-align: center; }
+
+/* Console. Sized in em, so one font-size scales all of it */
+
+.deck { position: sticky; bottom: 0; z-index: 2; padding-top: 1rem; border-bottom: var(--table) solid var(--wood); pointer-events: none; }
+.deck::after { content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: 4px; background: var(--wood-edge); }
+.console { position: relative; width: 23em; height: 8.6em; margin: 0 auto; font-size: var(--unit); }
+.console-back {
+  position: absolute;
+  inset: 0 6em auto;
+  height: 2em;
+  border-radius: 0.6em 0.6em 0 0;
+  background: #23211c;
+  border: 0.35em solid var(--shell-dark);
+  border-bottom: 0;
+}
+.console-front {
+  position: absolute;
+  z-index: 2;
+  inset: 1.2em 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 1.1em 1.4em;
+  border-radius: 1em 1em 0.4em 0.4em;
+  background:
+    linear-gradient(var(--shell-dark), var(--shell-dark)) 0 2.9em / 100% 0.2em no-repeat,
+    var(--shell);
+  box-shadow: inset 0 0.25em 0 #f3f1e7, inset 0 -0.6em 0 var(--shell-dark);
+  color: var(--shell-ink);
+}
+.badge { align-self: center; margin-top: 1.9em; max-width: 9em; overflow: hidden; font-size: 1.25em; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.power { position: relative; flex: none; width: 4.4em; height: 1.7em; margin-bottom: 0.5em; border-radius: 0.3em; background: #8d2f23; box-shadow: inset 0 -0.35em 0 #66200f; }
+.power::after { content: ""; position: absolute; left: 0; top: -1em; width: 0.6em; height: 0.6em; border-radius: 50%; background: #5b2a22; }
+.on .power { box-shadow: inset 0 0.25em 0 #66200f; }
+.on .power::after { background: #ff5a3c; box-shadow: 0 0 0 0.2em #ff5a3c55; }
+.ports { flex: none; width: 4.4em; height: 1.7em; margin-bottom: 0.5em; background: radial-gradient(circle at center, #35332b 0 0.75em, transparent 0.8em) 0 0 / 2.2em 1.7em; }
+
+.flyer { position: absolute; z-index: 1; will-change: transform; }
+.taken { visibility: hidden; }
 
 /* Game page */
 
-.back { padding: 1rem 0; }
+.game-page { padding-bottom: 4rem; }
+/* as wide as fits while the whole game stays on screen */
+.player, .back { width: min(100% - 2 * var(--gutter), (100vh - 11rem) * 16 / 9); min-width: min(100% - 2 * var(--gutter), 34rem); margin: 0 auto; }
+.back { padding: 0.9rem 0; }
 .back a { display: inline-block; padding: 0.35rem 0; color: var(--muted); text-decoration: none; }
 .back a:hover { color: var(--ink); text-decoration: underline; }
 
-/* as wide as fits while the whole game stays on screen */
-.player, .back { width: min(100% - 2 * var(--gutter), (100vh - 9.5rem) * 16 / 9); min-width: min(100% - 2 * var(--gutter), 34rem); margin: 0 auto; }
-
-.stage { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 10px; background: #000; }
+.player { --bezel: clamp(0.5rem, 1.4vw, 1.1rem); }
+.stage { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 0.9rem; background: #000; box-shadow: 0 0 0 var(--bezel) #23211c, 0 0 0 calc(var(--bezel) + 4px) #5d564c; margin: var(--bezel) 0 calc(var(--bezel) + 1.5rem); }
 .stage .cover { height: 100%; }
 .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* an old TV warming up: a bright line that opens into the picture */
+.power-on::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: warm-up 0.65s 0.15s both;
+  pointer-events: none;
+}
+.power-on iframe { animation: picture 0.65s 0.15s both; }
+@keyframes warm-up {
+  0% { transform: scale(0, 0.006); }
+  40% { transform: scale(1, 0.006); opacity: 1; }
+  75% { transform: scale(1, 1); opacity: 0.85; }
+  100% { transform: scale(1, 1); opacity: 0; }
+}
+@keyframes picture { 0%, 70% { opacity: 0; } 100% { opacity: 1; } }
 
 button { border: 0; border-radius: 8px; font: inherit; font-weight: 650; cursor: pointer; }
 .play {
@@ -103,18 +325,18 @@ button { border: 0; border-radius: 8px; font: inherit; font-weight: 650; cursor:
 .play:hover { box-shadow: 0 0 0 6px var(--on-game); }
 .play:focus-visible { outline-color: var(--game); outline-offset: 6px; }
 
-.heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; }
-.heading h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); }
-.fullscreen { flex: none; padding: 0.5rem 1rem; background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
-.fullscreen:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.heading h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); }
+.fullscreen { flex: none; padding: 0.5rem 1rem; background: var(--shell); color: var(--shell-ink); box-shadow: inset 0 -4px 0 var(--shell-dark); }
+.fullscreen:hover { background: #f3f1e7; }
 .about { margin-top: 0.5rem; max-width: 65ch; }
 dl { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 1.25rem 0 0; }
 dt { color: var(--muted); font-size: 0.9375rem; }
 dd { margin: 0; max-width: 60ch; }
 
 /* full screen: real, or filling the window where the browser has no full screen (iPhone) */
-.stage:fullscreen { aspect-ratio: auto; border-radius: 0; }
-.stage.filled { position: fixed; inset: 0; z-index: 10; aspect-ratio: auto; border-radius: 0; }
+.stage:fullscreen, .stage.filled { margin: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+.stage.filled { position: fixed; inset: 0; z-index: 10; }
 .leave {
   position: absolute;
   z-index: 1;
@@ -124,4 +346,32 @@ dd { margin: 0; max-width: 60ch; }
   background: #000a;
   color: #fff;
   font-size: 0.875rem;
+}
+
+/* Small screens: a smaller console, and cases that open upwards */
+@media (max-width: 34rem) {
+  .case { --w: min(21rem, 100vw - 2rem); --h: min(19rem, (100vh - var(--deck) - 1.5rem) / 2); }
+  .spread { width: var(--w); height: calc(var(--h) * 2); transform-origin: 0 75%; }
+  .case-side { left: 0; }
+  .lid { transform-origin: 50% 0; transform: rotateX(180deg) translateZ(-1px); }
+  .manual { gap: 0.6rem; padding: 1rem; border-width: 0.6rem 0.6rem 0.35rem; border-radius: 1rem 1rem 0 0; transform: rotateX(180deg); }
+  .manual h2 { margin-right: 4.5rem; font-size: 1.6rem; }
+  .close { position: absolute; top: 0.75rem; right: 0.75rem; padding: 0.3rem 0.75rem; font-size: 0.9375rem; }
+  .manual p, .manual dl { font-size: 0.9375rem; line-height: 1.4; }
+  .manual dl { gap: 0.4rem; margin-top: 0.6rem; }
+  .tray { border-width: 0.35rem 0.6rem 0.6rem; border-radius: 0 0 1rem 1rem; }
+  .insert { gap: 0.6rem; }
+}
+@media (max-width: 34rem), (max-height: 44rem) { :root { --unit: 0.75rem; } }
+@media (max-height: 30rem) {
+  :root { --unit: 0.5rem; --table: 0.6rem; }
+  .manual { padding: 0.75rem 1rem; gap: 0.5rem; }
+  .manual h2 { margin-right: 4.5rem; font-size: 1.5rem; }
+  .close { position: absolute; top: 0.75rem; right: 0.75rem; padding: 0.3rem 0.75rem; font-size: 0.9375rem; }
+  .manual p, .manual dl { font-size: 0.9375rem; line-height: 1.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .power-on::after { display: none; }
 }

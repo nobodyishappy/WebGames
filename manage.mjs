@@ -210,7 +210,7 @@ function page({ site, title, description, base, image, url, body, color }) {
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${base}assets/style.css">
 </head>
-<body${color ? ` style="--game:${esc(color)};--on-game:${readableOn(color)}"` : ''}>
+<body class="${color ? 'game-page' : 'home'}"${color ? ` style="--game:${esc(color)};--on-game:${readableOn(color)}"` : ''}>
 ${body}
 </body>
 </html>
@@ -243,11 +243,48 @@ function build() {
     g.size = mb < 1 ? 'Under 1 MB' : `${Math.round(mb)} MB`;
   }
 
-  const cards = games.map((g, i) => `  <li><a class="card" href="games/${g.id}/index.html" style="--game:${g.color};--on-game:${readableOn(g.color)}">
-    <span class="cover">${cover(g, `games/${g.id}/`, i < 2)}</span>
-    <span class="card-title">${esc(g.title)}</span>
-    <span class="card-text">${esc(g.description)}</span>
+  const colors = (g) => `--game:${g.color};--on-game:${readableOn(g.color)}`;
+  const front = (g) => `<span class="front">
+      <span class="front-title">${esc(g.title)}</span>
+      <span class="cover">${cover(g, `games/${g.id}/`)}</span>
+    </span>`;
+  const spine = (g) => `<span class="spine"><span class="insert-card">
+      <span class="spine-brand" aria-hidden="true">${esc(site.title)}</span>
+      <span class="spine-title${g.title.length > 16 ? ' long' : g.title.length > 12 ? ' medium' : ''}">${esc(g.title)}</span>
+      <span class="spine-foot" aria-hidden="true"></span>
+    </span></span>`;
+  const boxes = games.map((g) => `  <li><a class="box" id="${g.id}" href="games/${g.id}/index.html" style="${colors(g)}">
+    ${spine(g)}
   </a></li>`).join('\n');
+  // the opened case: the lid's inside is the left panel, the tray with the cartridge the right one
+  const cases = games.map((g) => `<dialog class="case" id="case-${g.id}" aria-modal="true" aria-labelledby="title-${g.id}" style="${colors(g)}">
+  <div class="spread">
+    <div class="case-side" aria-hidden="true">${spine(g)}</div>
+    <div class="tray">
+      <a class="insert" href="games/${g.id}/index.html" aria-label="Play ${esc(g.title)}" autofocus>
+        <span class="cart"><span class="label">
+          <span class="cover">${cover(g, `games/${g.id}/`)}</span>
+          <span class="name">${esc(g.title)}</span>
+        </span></span>
+        <span class="insert-text">Play</span>
+      </a>
+    </div>
+    <div class="lid">
+      <div class="lid-front" aria-hidden="true">${front(g)}</div>
+      <div class="manual">
+        <div class="manual-text" tabindex="-1">
+          <h2 id="title-${g.id}">${esc(g.title)}</h2>${g.description ? `
+          <p>${esc(g.description)}</p>` : ''}
+          <dl>${g.controls ? `
+            <div><dt>Controls</dt><dd>${esc(g.controls)}</dd></div>` : ''}
+            <div><dt>Download</dt><dd>${g.size}</dd></div>
+          </dl>
+        </div>
+        <button class="close" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+</dialog>`).join('\n');
 
   fs.writeFileSync(path.join(PUBLIC, 'index.html'), page({
     site, title: site.title, description: site.tagline, base: '', url: '',
@@ -257,17 +294,29 @@ function build() {
   <p>${esc(site.tagline)}</p>` : ''}
 </header>
 <main>
-${games.length ? `<ul class="games">\n${cards}\n</ul>` : '<p class="empty">No games here yet.</p>'}
-</main>`,
+${games.length ? `<ul class="shelf">\n${boxes}\n</ul>` : '<p class="empty">No games here yet.</p>'}
+</main>
+${cases}
+<div class="deck" aria-hidden="true">
+  <div class="console" id="console">
+    <div class="console-back"></div>
+    <div class="console-front">
+      <span class="power"></span>
+      <span class="badge">${esc(site.title)}</span>
+      <span class="ports"></span>
+    </div>
+  </div>
+</div>
+<script src="assets/shelf.js"></script>`,
   }));
 
   for (const g of games) {
     fs.writeFileSync(path.join(GAMES, g.id, 'index.html'), page({
       site, title: `${g.title} – ${site.title}`, description: g.description, base: '../../', color: g.color,
       url: `games/${g.id}/`, image: g.cover && `games/${g.id}/${g.cover}`,
-      body: `<nav class="back"><a href="../../index.html">← ${esc(site.title)}</a></nav>
+      body: `<nav class="back"><a href="../../index.html">← Back to the shelf</a></nav>
 <main class="player">
-  <div class="stage" id="stage" data-src="build/index.html" data-title="${esc(g.title)}">
+  <div class="stage" id="stage" data-id="${g.id}" data-src="build/index.html" data-title="${esc(g.title)}">
     <span class="cover">${cover(g, '', true)}</span>
     <button class="play" id="play" type="button">Play</button>
     <button class="leave" id="leave" type="button" hidden>Exit full screen</button>

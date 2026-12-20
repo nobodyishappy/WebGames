@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>My Games</title>
+<title>Nobody&#39;s</title>
 <meta name="description" content="Games I made. They run right in your browser.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="My Games">
+<meta property="og:title" content="Nobody&#39;s">
 <meta property="og:description" content="Games I made. They run right in your browser.">
 <meta property="og:url" content="https://nobodyishappy.github.io/WebGames/">
 <meta property="og:image" content="https://nobodyishappy.github.io/WebGames/games/chef-survivors/cover.png">
@@ -14,24 +14,109 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body class="home">
 <header class="masthead">
-  <h1>My Games</h1>
+  <h1>Nobody&#39;s</h1>
   <p>Games I made. They run right in your browser.</p>
 </header>
 <main>
-<ul class="games">
-  <li><a class="card" href="games/chef-survivors/index.html" style="--game:#ffd24a;--on-game:#000">
-    <span class="cover"><img src="games/chef-survivors/cover.png" alt="" width="1280" height="720"></span>
-    <span class="card-title">Chef Survivors</span>
-    <span class="card-text">Survive 15 minutes on a haunted kitchen countertop. Your tools attack on their own: keep moving, level them up and fuse them, then beat the Health Inspector.</span>
+<ul class="shelf">
+  <li><a class="box" id="chef-survivors" href="games/chef-survivors/index.html" style="--game:#ffd24a;--on-game:#000">
+    <span class="spine"><span class="insert-card">
+      <span class="spine-brand" aria-hidden="true">Nobody&#39;s</span>
+      <span class="spine-title medium">Chef Survivors</span>
+      <span class="spine-foot" aria-hidden="true"></span>
+    </span></span>
   </a></li>
-  <li><a class="card" href="games/gravity-well/index.html" style="--game:#7c5cff;--on-game:#000">
-    <span class="cover"><img src="games/gravity-well/cover.jpg" alt="" width="1280" height="720"></span>
-    <span class="card-title">Gravity Well</span>
-    <span class="card-text">Start as a speck of dust and grow into a supermassive black hole, one tier at a time.</span>
+  <li><a class="box" id="gravity-well" href="games/gravity-well/index.html" style="--game:#7c5cff;--on-game:#000">
+    <span class="spine"><span class="insert-card">
+      <span class="spine-brand" aria-hidden="true">Nobody&#39;s</span>
+      <span class="spine-title">Gravity Well</span>
+      <span class="spine-foot" aria-hidden="true"></span>
+    </span></span>
   </a></li>
 </ul>
 </main>
+<dialog class="case" id="case-chef-survivors" aria-modal="true" aria-labelledby="title-chef-survivors" style="--game:#ffd24a;--on-game:#000">
+  <div class="spread">
+    <div class="case-side" aria-hidden="true"><span class="spine"><span class="insert-card">
+      <span class="spine-brand" aria-hidden="true">Nobody&#39;s</span>
+      <span class="spine-title medium">Chef Survivors</span>
+      <span class="spine-foot" aria-hidden="true"></span>
+    </span></span></div>
+    <div class="tray">
+      <a class="insert" href="games/chef-survivors/index.html" aria-label="Play Chef Survivors" autofocus>
+        <span class="cart"><span class="label">
+          <span class="cover"><img src="games/chef-survivors/cover.png" alt="" width="1280" height="720" loading="lazy"></span>
+          <span class="name">Chef Survivors</span>
+        </span></span>
+        <span class="insert-text">Play</span>
+      </a>
+    </div>
+    <div class="lid">
+      <div class="lid-front" aria-hidden="true"><span class="front">
+      <span class="front-title">Chef Survivors</span>
+      <span class="cover"><img src="games/chef-survivors/cover.png" alt="" width="1280" height="720" loading="lazy"></span>
+    </span></div>
+      <div class="manual">
+        <div class="manual-text" tabindex="-1">
+          <h2 id="title-chef-survivors">Chef Survivors</h2>
+          <p>Survive 15 minutes on a haunted kitchen countertop. Your tools attack on their own: keep moving, level them up and fuse them, then beat the Health Inspector.</p>
+          <dl>
+            <div><dt>Controls</dt><dd>WASD, arrow keys, drag or gamepad to move. Esc or P to pause.</dd></div>
+            <div><dt>Download</dt><dd>Under 1 MB</dd></div>
+          </dl>
+        </div>
+        <button class="close" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<dialog class="case" id="case-gravity-well" aria-modal="true" aria-labelledby="title-gravity-well" style="--game:#7c5cff;--on-game:#000">
+  <div class="spread">
+    <div class="case-side" aria-hidden="true"><span class="spine"><span class="insert-card">
+      <span class="spine-brand" aria-hidden="true">Nobody&#39;s</span>
+      <span class="spine-title">Gravity Well</span>
+      <span class="spine-foot" aria-hidden="true"></span>
+    </span></span></div>
+    <div class="tray">
+      <a class="insert" href="games/gravity-well/index.html" aria-label="Play Gravity Well" autofocus>
+        <span class="cart"><span class="label">
+          <span class="cover"><img src="games/gravity-well/cover.jpg" alt="" width="1280" height="720" loading="lazy"></span>
+          <span class="name">Gravity Well</span>
+        </span></span>
+        <span class="insert-text">Play</span>
+      </a>
+    </div>
+    <div class="lid">
+      <div class="lid-front" aria-hidden="true"><span class="front">
+      <span class="front-title">Gravity Well</span>
+      <span class="cover"><img src="games/gravity-well/cover.jpg" alt="" width="1280" height="720" loading="lazy"></span>
+    </span></div>
+      <div class="manual">
+        <div class="manual-text" tabindex="-1">
+          <h2 id="title-gravity-well">Gravity Well</h2>
+          <p>Start as a speck of dust and grow into a supermassive black hole, one tier at a time.</p>
+          <dl>
+            <div><dt>Controls</dt><dd>Mouse, plus WASD or arrow keys to move and Space to charge. Each tier plays differently.</dd></div>
+            <div><dt>Download</dt><dd>38 MB</dd></div>
+          </dl>
+        </div>
+        <button class="close" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<div class="deck" aria-hidden="true">
+  <div class="console" id="console">
+    <div class="console-back"></div>
+    <div class="console-front">
+      <span class="power"></span>
+      <span class="badge">Nobody&#39;s</span>
+      <span class="ports"></span>
+    </div>
+  </div>
+</div>
+<script src="assets/shelf.js"></script>
 </body>
 </html>

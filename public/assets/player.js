@@ -35,7 +35,9 @@ async function goFullscreen() {
 // if full screen arrives late, or ends, drop the fallback
 document.addEventListener('fullscreenchange', () => fillWindow(false));
 
-play.addEventListener('click', () => {
+function start() {
+  // the shelf plays the eject animation for this game when the visitor returns
+  try { sessionStorage.setItem('inserted', stage.dataset.id); } catch { /* storage blocked */ }
   frame = document.createElement('iframe');
   frame.title = stage.dataset.title;
   frame.allow = 'autoplay; fullscreen; gamepad; accelerometer; gyroscope';
@@ -46,6 +48,14 @@ play.addEventListener('click', () => {
   stage.prepend(frame);
   fullscreen.hidden = false;
   if (matchMedia('(pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px)').matches) goFullscreen();
-});
+}
+
+play.addEventListener('click', start);
+if (location.hash === '#play') {
+  // arrived by inserting the cartridge; drop the marker so reloads and shared links show Play
+  history.replaceState(null, '', location.pathname + location.search);
+  stage.classList.add('power-on');
+  start();
+}
 fullscreen.addEventListener('click', goFullscreen);
 leave.addEventListener('click', () => fillWindow(false));
