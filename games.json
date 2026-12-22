@@ -23,5 +23,19 @@
     "exclude": [
       "test"
     ]
+  },
+  {
+    "id": "plot-party",
+    "title": "Plot Party",
+    "description": "Tend a little plot in a village of friendly monsters. Pour, pull, trade and show off your strangest vegetables.",
+    "controls": "WASD or arrows to move, E to do things, drag to look around. Touch works too.",
+    "color": "#7fd6a4",
+    "exclude": [
+      "server",
+      "test",
+      "README.md"
+    ],
+    "source": "PlotParty",
+    "cover": "cover.jpg"
   }
 ]
