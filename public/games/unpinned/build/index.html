@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unpinned</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 14a7 8 0 0 1 14 0z' fill='%238f8984'/%3E%3Cpath d='M7 1h2v7l-1 2-1-2z' fill='%23e8405f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script>
+// If a file fails to load (a brief server or connection problem), try again a few times.
+function loadFailed() {
+  let tries = 3;
+  try { tries = Number(sessionStorage.getItem("unpinned.tries")) || 0; sessionStorage.setItem("unpinned.tries", tries < 3 ? tries + 1 : 0); } catch {}
+  if (tries < 3) setTimeout(() => location.reload(), 600 * (tries + 1));
+  else document.body.innerHTML = '<p class="broken">Unpinned couldn\'t load. Check your connection.<br><button type="button" onclick="location.reload()">Try again</button></p>';
+}
+</script>
+<script type="module" src="js/main.js" onerror="loadFailed()"></script>
+</head>
+<body>
+<canvas id="view" aria-label="Unpinned game"></canvas>
+<div id="hud" hidden>
+  <div id="pins" role="img"></div>
+  <div id="hearts" role="img"></div>
+  <p id="hint" role="status"></p>
+  <div id="grip" hidden><i></i></div>
+  <div id="pull" hidden><i></i><span></span></div>
+</div>
+<div id="card" hidden><h2></h2><p></p></div>
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button type="button" data-k="grip">Hold</button><button type="button" data-k="jump">Jump</button><button type="button" data-k="pull">Pull</button><button type="button" data-k="call">Call</button><button type="button" data-k="pause" aria-label="Pause">II</button>
+</div>
+<section id="menu">
+  <h1>Unpinned</h1>
+  <p id="blurb">The city nailed the walking hills to the earth so the weather would hold still. It did. Nothing has grown since. Climb up. Pull the pins.</p>
+  <div id="choices"></div>
+  <dl id="keys"></dl>
+  <label>Sound <input id="volume" type="range" min="0" max="1" step=".05"></label>
+</section>
+</body>
+</html>

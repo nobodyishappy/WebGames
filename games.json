@@ -37,5 +37,19 @@
     ],
     "source": "PlotParty",
     "cover": "cover.jpg"
+  },
+  {
+    "id": "unpinned",
+    "title": "Unpinned",
+    "description": "A dead city nailed three walking giants to the earth to stop the weather. Climb them among the ruins, hold on tight, and pull out the pins.",
+    "controls": "WASD and mouse. Shift or click to hold on, Space to jump and glide, E to pull. Touch and gamepad work too.",
+    "color": "#c8742f",
+    "exclude": [
+      "test",
+      "README.md",
+      "cover.jpg"
+    ],
+    "source": "Unpinned",
+    "cover": "cover.jpg"
   }
 ]
