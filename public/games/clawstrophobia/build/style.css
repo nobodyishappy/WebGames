@@ -1,0 +1,34 @@
+:root { --ink: #1b1a2e; --foam: #f3efdc; --coral: #f4694c; --deep: #c8432f; --butter: #ffcf56; --sea: #1d5c6b; --side: calc((100dvh - 74px) * 1.004); }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #173c42; color: var(--ink); font: 17px/1.35 "Franklin Gothic Medium", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif; user-select: none; -webkit-user-select: none; }
+canvas { display: block; outline: none; }
+button { font: inherit; color: var(--ink); cursor: pointer; border: 3px solid var(--ink); border-radius: 10px; background: var(--foam); padding: 8px 18px; }
+button:hover:not(:disabled) { background: #fff; } button:active:not(:disabled) { translate: 0 2px; } button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 4px solid var(--butter); outline-offset: 2px; }
+#game { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) min(var(--side), 54vw); }
+#room { width: 100%; height: 100%; min-height: 0; } #side { display: grid; grid-template-rows: minmax(0, 1fr) 74px; min-height: 0; background: #173c42; border-left: 5px solid var(--ink); }
+#machine { width: 100%; height: 100%; min-height: 0; touch-action: none; cursor: crosshair; }
+#game.calm { grid-template-columns: 1fr; } #game.calm #side { display: none; }
+#panel { display: flex; gap: 8px; align-items: center; padding: 0 12px 8px; } #info { flex: 1; min-width: 0; color: var(--foam); font-size: 16px; line-height: 1.2; max-height: 3.6em; overflow: hidden; } #info b { color: var(--butter); font-weight: inherit; }
+#drop { background: var(--coral); min-width: 92px; } #drop:hover:not(:disabled) { background: #ff8167; } #bump, #drop { white-space: nowrap; padding: 9px 14px; }
+#top { position: absolute; left: 12px; top: max(10px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; } #top span { background: var(--ink); color: var(--foam); border-radius: 8px; padding: 6px 12px; white-space: nowrap; } #top button { padding: 4px 12px; } #pearls { color: #fff !important; } #pearls::before { content: ""; display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 20%, #cfd8e6 60%, #93a3bd); margin-right: 7px; vertical-align: -1px; }
+#fly { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#banner { position: absolute; left: 0; top: 30%; padding: 8px 30px 10px 24px; background: var(--butter); border: 4px solid var(--ink); border-left: 0; border-radius: 0 14px 14px 0; font-size: 30px; pointer-events: none; animation: slide .25s ease-out; } @keyframes slide { from { transform: translateX(-100%); } }
+#screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px; padding: 60px 20px 24px; overflow: auto; text-align: center; color: var(--foam); }
+#screen.dim { background: #1b1a2ed9; } #screen h2 { font-size: clamp(26px, 5vw, 42px); font-weight: inherit; line-height: 1.05; text-shadow: 0 3px 0 var(--ink), 0 0 12px var(--ink); text-wrap: balance; } #screen > p { max-width: 560px; font-size: 19px; background: #1b1a2ec0; border-radius: 10px; padding: 6px 16px; } #screen.dim > p { background: none; }
+.row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.card { width: 196px; min-height: 212px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 12px 14px; color: var(--ink); line-height: 1.22; } .card b { font-size: 21px; font-weight: inherit; } .card span { font-size: 16px; } .card .tag { margin-top: auto; background: var(--ink); color: var(--butter); border-radius: 6px; padding: 2px 10px; } .card.rank1 { background: #cfe9e2; } .card.rank2 { background: var(--butter); } .card:hover:not(:disabled) { translate: 0 -4px; }
+.door { width: 206px; padding: 0 0 14px; border-radius: 103px 103px 16px 16px; overflow: hidden; } .door canvas { width: 100%; height: 150px; } .door b, .door span { padding: 0 14px; }
+.small .card { width: 142px; min-height: 0; padding: 8px; } .small .card b { font-size: 17px; } .small .card span { font-size: 14px; } .small { max-width: 960px; gap: 10px; }
+#screen .big { font-size: 23px; padding: 11px 30px; } #screen .main { background: var(--coral); } #screen .main:hover { background: #ff8167; }
+.stack { display: grid; gap: 10px; min-width: 250px; } #screen label { display: flex; gap: 12px; align-items: center; justify-content: center; } #volume { accent-color: var(--coral); }
+#screen.title { justify-content: flex-start; padding-top: 5vh; } #screen.title canvas { width: min(92vw, 900px); } #screen.title .stack p { background: #1b1a2ec0; border-radius: 10px; padding: 8px 14px; max-width: 290px; margin: 0 auto; } #screen.title .stack { position: absolute; right: 8vw; bottom: 9vh; } 
+.help { max-width: 620px; display: grid; gap: 9px; text-align: left; font-size: 18px; padding: 0 0 0 20px; }
+.broken { padding: 20vh 24px; text-align: center; color: var(--foam); }
+@media (max-aspect-ratio: 1/1) {
+  #game { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) min(calc(100vw * .985 + 74px), 62dvh); } #game.calm { grid-template-rows: 1fr; } #side { border-left: 0; border-top: 5px solid var(--ink); }
+  #screen.title .stack { position: static; width: min(82vw, 320px); } #top { gap: 5px; left: 8px; } #top span, #top button { font-size: 14px; padding: 5px 9px; white-space: nowrap; } .card { width: 44vw; max-width: 196px; } .door { width: 29vw; min-width: 104px; font-size: 14px; } .door b { font-size: 17px; } .door span { font-size: 14px; } .door canvas { height: 24vw; } .doors { gap: 6px; } #banner { top: 16%; font-size: 24px; }
+}
+@media (max-height: 480px) { :root { --side: calc((100dvh - 54px) * 1.004); } body { font-size: 15px; } #side { grid-template-rows: minmax(0, 1fr) 54px; } #info { font-size: 13px; } #screen { gap: 8px; padding-top: 46px; } .card { min-height: 0; width: 170px; } .card b { font-size: 18px; } .card span { font-size: 14px; } .door canvas { height: 90px; } #panel { padding-bottom: 4px; } .stack { gap: 6px; } #screen .big { font-size: 18px; padding: 6px 22px; } }
+@media (prefers-reduced-motion: reduce) { #banner { animation: none; } .card:hover:not(:disabled) { translate: none; } }

@@ -51,5 +51,20 @@
     ],
     "source": "Unpinned",
     "cover": "cover.jpg"
+  },
+  {
+    "id": "clawstrophobia",
+    "title": "Clawstrophobia",
+    "description": "You outgrew your shell, and the only thing that fit was a claw machine. Grab forks, ducks and anchors, drop them down the chute to fight, and work your way down the drain.",
+    "controls": "Mouse or arrow keys to aim, click or Space to drop the claw, B to bump the machine. Touch works too.",
+    "color": "#f4694c",
+    "exclude": [
+      "test",
+      "README.md",
+      "cover.png",
+      "package.json"
+    ],
+    "source": "Clawstrophobia",
+    "cover": "cover.png"
   }
 ]
