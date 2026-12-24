@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Underfoot</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill='%23a8452a'%3E%3Cellipse cx='4' cy='8' rx='3.4' ry='2.6'/%3E%3Ccircle cx='8.7' cy='8' r='1.7'/%3E%3Ccircle cx='12.6' cy='8' r='2.2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script>
+// If a file fails to load (a brief server or connection problem), try again a few times.
+function loadFailed() {
+  let tries = 3;
+  try { tries = Number(sessionStorage.getItem("underfoot.tries")) || 0; sessionStorage.setItem("underfoot.tries", tries < 3 ? tries + 1 : 0); } catch {}
+  if (tries < 3) setTimeout(() => location.reload(), 600 * (tries + 1));
+  else document.body.innerHTML = '<p class="broken">Underfoot couldn\'t load. Check your connection.<br><button type="button" onclick="location.reload()">Try again</button></p>';
+}
+</script>
+<script type="module" src="js/main.js" onerror="loadFailed()"></script>
+</head>
+<body>
+<canvas id="earth"></canvas>
+<canvas id="over" tabindex="0" aria-label="A slice of earth with an ant colony living in it"></canvas>
+<div id="status"><b id="when"></b><span id="count"></span></div>
+<div id="right">
+  <div id="speed" role="group" aria-label="Speed"></div>
+  <button type="button" id="more" aria-expanded="false" aria-controls="menu">Options</button>
+</div>
+<div id="menu" hidden>
+  <label for="volume">Sound</label><input type="range" id="volume" min="0" max="1" step=".05">
+  <label class="check"><input type="checkbox" id="scent"> Show food trails</label>
+  <button type="button" id="queen">Find the queen</button>
+  <button type="button" id="anew">Make a new world</button>
+</div>
+<p id="news" role="status"></p>
+<div id="tag" hidden></div>
+<div id="dock">
+  <div id="skies" role="toolbar" aria-label="Weather"></div>
+  <div id="tools" role="toolbar" aria-label="Look or drop food"></div>
+</div>
+</body>
+</html>

@@ -66,5 +66,20 @@
     ],
     "source": "Clawstrophobia",
     "cover": "cover.png"
+  },
+  {
+    "id": "underfoot",
+    "title": "Underfoot",
+    "description": "A queen ant lands on untouched ground. Change the weather, drop some food, and watch her colony dig a world of its own.",
+    "controls": "Pick the weather, drop seeds or sugar, drag to look around and scroll to zoom. Click an ant to follow it. Touch works too.",
+    "color": "#e2683c",
+    "exclude": [
+      "test",
+      "README.md",
+      "cover.jpg",
+      "package.json"
+    ],
+    "source": "Underfoot",
+    "cover": "cover.jpg"
   }
 ]
