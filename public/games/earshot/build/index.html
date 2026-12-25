@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Earshot</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5c3 0 4 2.4 4 5 0 2.3.6 3.6 2 5H2c1.4-1.4 2-2.7 2-5 0-2.6 1-5 4-5z' fill='%23e2a63c'/%3E%3Ccircle cx='8' cy='13.3' r='1.6' fill='%23e4573d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script>
+// If a file fails to load (a brief server or connection problem), try again a few times.
+function loadFailed() {
+  let tries = 3;
+  try { tries = Number(sessionStorage.getItem("earshot.tries")) || 0; sessionStorage.setItem("earshot.tries", tries < 3 ? tries + 1 : 0); } catch {}
+  if (tries < 3) setTimeout(() => location.reload(), 600 * (tries + 1));
+  else document.body.innerHTML = '<p class="broken">Earshot couldn\'t load. Check your connection.<br><button type="button" onclick="location.reload()">Try again</button></p>';
+}
+</script>
+<script type="module" src="js/main.js" onerror="loadFailed()"></script>
+</head>
+<body data-mode="title">
+<canvas id="view" tabindex="0" aria-label="The island. Arrow keys move, Enter plays the chosen instrument."></canvas>
+
+<section id="title">
+  <h1>Earshot</h1>
+  <p>The static rolled in, and the land forgot how to make a sound. You still have the band.</p>
+  <div class="row"><button type="button" class="big" id="go">Play</button><button type="button" id="to-tour">Tour dates</button><button type="button" id="to-wander">Wander</button></div>
+</section>
+
+<section id="tour" hidden>
+  <div class="poster">
+    <header><h2>Tour dates</h2><button type="button" class="plain" data-act="title">Back</button></header>
+    <ol id="stops"></ol>
+    <p class="key"><i class="stamp on"></i> everyone home <i class="stamp star on"></i> standing ovation</p>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <header id="where"><h2></h2><p id="life"><span class="bar"><i></i><b></b></span><span class="num"></span></p></header>
+  <ul id="wants" aria-label="Animals looking for a home"></ul>
+  <nav id="tools-top">
+    <button type="button" data-act="undo" title="Undo (Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4.500 10H14a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button type="button" data-act="again" title="Start over (Backspace)" aria-label="Start over"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></svg></button>
+    <button type="button" data-act="spin" title="Turn the view (Q and E)" aria-label="Turn the view"><svg viewBox="0 0 24 24"><path d="M12 4 3 9l9 5 9-5zM3 14c2 4 6 6 9 6s7-2 9-6"/></svg></button>
+    <button type="button" data-act="hint" title="Hint (H)" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.500 15C6.500 13.500 5.500 11.500 5.500 9.500a6.500 6.500 0 0 1 13 0c0 2-1 4-3 5.500z"/></svg></button>
+    <button type="button" data-act="menu" title="Menu (Esc)" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </nav>
+  <div id="stage">
+    <p id="say" role="status"></p>
+    <div id="confirm" hidden><button type="button" class="big" data-act="place">Play it here</button><button type="button" data-act="turn">Turn</button><button type="button" data-act="drop">Cancel</button></div>
+    <button type="button" class="big" id="finish" data-act="finish" hidden>Let the land sing</button>
+    <div id="bag" role="toolbar" aria-label="The band"></div>
+  </div>
+</div>
+
+<section id="done" hidden><div class="ticket"><h2></h2><p class="line"></p><ul></ul><div class="row"><button type="button" class="big" data-act="next">Next stop</button><button type="button" data-act="again">Play again</button><button type="button" data-act="listen">Listen a while</button></div></div></section>
+<button type="button" id="back-from-listening" data-act="done" hidden>Done listening</button>
+
+<dialog id="menu"><h2>Intermission</h2>
+  <label>Volume <input id="volume" type="range" min="0" max="1" step=".05"></label>
+  <dl><div><dt>1 to 5</dt><dd>choose an instrument</dd></div><div><dt>R</dt><dd>turn it</dd></div><div><dt>Click</dt><dd>play it there</dd></div><div><dt>Z</dt><dd>undo</dd></div><div><dt>Q, E</dt><dd>turn the view</dd></div><div><dt>Drag, scroll</dt><dd>move and zoom</dd></div></dl>
+  <div class="row"><button type="button" class="big" data-act="resume">Keep playing</button><button type="button" data-act="tour">Tour dates</button><button type="button" data-act="title">Title</button></div>
+</dialog>
+</body>
+</html>

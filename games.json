@@ -81,5 +81,21 @@
     ],
     "source": "Underfoot",
     "cover": "cover.jpg"
+  },
+  {
+    "id": "earshot",
+    "title": "Earshot",
+    "description": "The static rolled in and the land forgot how to make a sound. Set down bells, drums, tubas, horns and harps, reshape the ground within earshot, and bring everyone home.",
+    "controls": "Pick an instrument and click to play it there, R to turn it, Z to undo, Q and E to turn the view. Arrow keys and touch work too.",
+    "color": "#e2a63c",
+    "exclude": [
+      "test",
+      "art",
+      "README.md",
+      "cover.jpg",
+      "package.json"
+    ],
+    "source": "Earshot",
+    "cover": "cover.jpg"
   }
 ]
