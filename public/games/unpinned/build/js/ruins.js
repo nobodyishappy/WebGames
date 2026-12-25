@@ -1,10 +1,10 @@
 // Pieces of the dead city. Each builder returns a Geo standing on y = 0, ready to stamp into place.
 import { Geo } from './geo.js';
-import { hash, hex, frame, sub, len } from './math.js';
+import { hash, hex, frame, trs, sub, len } from './math.js';
 
 export const part = (f) => { const g = new Geo(); f(g); return g; };
 export const beam = (g, color, a, b, w = .2, h = w) => { const l = len(sub(b, a)); return g.stamp(part((k) => k.box(color, [0, 0, l / 2], [w, h, l])), frame(a, sub(b, a), [0, 1, 0])); };
-const tone = (c, k) => hex(c).map((v) => v * k);
+const tone = (c, k) => (typeof c === 'string' ? hex(c) : c).map((v) => v * k);
 const RUST = '#8a4a34', DARK = '#2b2a33';
 /** Bare reinforcing rods, bent about. */
 export function rebar(g, at, n, spread, size, seed) {
@@ -95,4 +95,40 @@ export const bridge = (color, h) => part((g) => {
   const cable = (x) => h * .42 + (h * .56) * (x / 60) ** 2;
   for (const z of [-7, 7]) for (let x = -60; x < 60; x += 10) { if (z > 0 && x >= -10 && x < 30) continue; beam(g, '#4a4148', [x, cable(x), z], [x + 10, cable(x + 10), z], .9); beam(g, '#4a4148', [x, cable(x), z], [x, h * .36, z], .35); }
   for (const [x, l, rz, y] of [[-105, 86, 0, 0], [-41, 38, -.06, -1], [44, 32, .22, -4], [103, 84, 0, 0]]) g.box(color, [x, h * .36 + y, 0], [l, 2.4, 15], [0, 0, rz]);
+});
+/** Broken storeys of a building, laid over a round body like armour. Windows a person could lean out of. */
+export function plates(g, { ra, rb, len: l, bare }, colors, seed) {
+  for (const [t0, t1, a0, a1] of bare) {
+    const r0 = ra + (rb - ra) * (t0 + t1) / 2, nz = Math.max(1, Math.round((t1 - t0) * l / 1.9)), na = Math.max(1, Math.round((a1 - a0) * r0 / 1.7)), w = (a1 - a0) * r0 / na, d = (t1 - t0) * l / nz;
+    for (let i = 0; i < nz; i++) for (let j = 0; j < na; j++) {
+      const h = (k) => hash(seed, i, j, k, Math.round(a0 * 9)), t = t0 + (i + .5) / nz * (t1 - t0), a = a0 + (j + .5) / na * (a1 - a0), r = ra + (rb - ra) * t, up = -.25 + h(1) * .22;
+      if (h(2) > .93) continue;
+      const c = tone(colors[(h(3) * colors.length) | 0], .85 + h(4) * .25), slab = part((q) => {
+        q.box(c, [0, -.2, 0], [w * .97, 1.3, d * .97]);
+        if (h(5) > .45) { q.box(DARK, [0, .02, 0], [w * .46, .9, d * .6]); q.box(tone(colors[0], .7), [0, .08, 0], [.08, .86, d * .6]); }
+        else if (h(6) > .5) q.box(DARK, [w * (h(7) - .5) * .5, .02, 0], [.09, .9, d * .9], [0, h(8) - .5, 0]); // a crack
+        if (h(9) > .86) rebar(q, [w * .4, .4, d * .3], 3, .6, 1.1, seed + i * 9 + j);
+      });
+      g.stamp(slab, trs(Math.sin(a) * (r + up), Math.cos(a) * (r + up), t * l, (h(10) - .5) * .08, 0, -a + (h(11) - .5) * .08));
+    }
+  }
+}
+/** A jutting piece of floor, somewhere to stand and breathe. */
+export const ledge = (l, seed) => part((g) => {
+  g.box('#a39a8c', [0, .45, l / 2], [2.3, .95, l + 1.5]); g.box('#8f8578', [0, -.3, l / 2], [1.5, .8, l + .6]);
+  for (const z of [-.9, l + .9]) g.stamp(part((q) => rebar(q, [0, 0, 0], 4, .9, 1.2, seed + z)), trs(0, .3, z, z < 0 ? -1.4 : 1.4));
+  for (let i = 0; i < 70; i++) { const h = (k) => hash(seed, i, k), s = h(1) > .5 ? 1 : -1; g.tuft([s * (1.18 - h(2) * .3), .93, -.7 + h(3) * (l + 1.4)], [0, 1, 0], [s * .7, -.5, h(4) - .5], .4 + h(5) * .4, .1, [.5, .34, .12], [.88, .66, .25]); }
+});
+/** What Barrow comes out of: the mouth of a road tunnel under a slumped hill. Opens towards +z. */
+export const tunnel = (color, w, h, l) => part((g) => {
+  const x = w / 2 + 3;
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) g.box(tone(color, .8 + hash(i, j, s + 2) * .25), [s * (x + (hash(i, j, s + 5) - .5) * .5), -4 + i * (h + 8) / 9 + 2, -j * l / 9 - l / 18], [6, (h + 8) / 9 * .97, l / 9 * .97]);
+    g.box(tone(color, 1.05), [s * (x + 1), h / 2 - 3, 1], [9, h + 8, 3]);
+  }
+  for (let j = 0; j < 9; j++) if (j !== 1) g.box(tone(color, .7 + hash(j, 4) * .2), [0, h + 3, -j * l / 9 - l / 18], [w + 14, 6, l / 9 * .97]);
+  g.box(tone(color, 1.05), [-w * .28, h + 4, 1.5], [w * .5, 9, 4], [0, 0, -.05]); g.box(tone(color, .95), [w * .36, h + 2.5, 1.5], [w * .3, 8, 4], [0, 0, .16]); // the lintel, snapped where a back came through
+  g.box('#17151b', [0, h / 2 - 4, -l * .32], [w + 2, h + 10, 2]); rebar(g, [w * .1, h + 1, 1], 9, 7, 5, 5); rubble(g, color, 26, w * .75, 9, 4, 8);
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) g.lathe('#8d7a6b', [[-16, 30], [h * .45, 21], [h * .85, 12], [h * 1.12, 5], [h * 1.16, 0]], { at: [s * (w / 2 + 24 + k * 13), 0, -10 - k * 9], sides: 9, rough: .3, seed: k + s * 5 });
+  g.lathe('#8d7a6b', [[0, 46], [9, 32], [16, 12], [18, 0]], { at: [0, h + 5, -l * .6], size: [1, 1, .75], sides: 11, rough: .25, seed: 3 });
 });

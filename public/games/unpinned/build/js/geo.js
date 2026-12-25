@@ -51,27 +51,29 @@ export class Geo {
   }
 }
 
+/** Patches with nothing to hold, each [from, to] along the length and [from, to] in angle from the back. */
+export const isBare = (list, t, a) => list.some(([t0, t1, a0, a1]) => t > t0 && t < t1 && a > a0 && a < a1);
 /** The body of one capsule part: ra at the origin to rb at z = len, in its own frame (y is its back). */
 export function limb(o) {
   const g = new Geo(), { ra, rb, len, seed } = o, col = rgb(o.color), sides = o.sides ?? 11, rings = [];
   for (const a of [0, .3, .62]) rings.push([-ra * Math.cos(a * Math.PI / 2), ra * Math.sin(a * Math.PI / 2)]);
-  const n = Math.max(1, Math.round(len / 3));
+  const n = Math.max(1, Math.round(len / (o.seg ?? 3))), bare = (z, x, y) => o.bare && isBare(o.bare, z / len, Math.atan2(x, y));
   for (let i = 0; i <= n; i++) rings.push([len * i / n, ra + (rb - ra) * i / n]);
   for (const a of [.62, .3, 0]) rings.push([len + rb * Math.cos(a * Math.PI / 2), rb * Math.sin(a * Math.PI / 2)]);
   // golden turf wherever there is something to hold
-  const turf = ['#b9762a', '#a96a28', '#c58632'].map(hex), paint = o.moss && ((v, i, j) => (norm(v)[1] > -(o.belly ?? 9) ? turf[(hash(seed, i, j, 3) * 3) | 0] : null));
-  g.lathe(col, rings, { paint: paint || undefined, rot: [Math.PI / 2, 0, 0], sides, rough: o.rough ?? .09, seed, shade: .13 });
+  const turf = (o.turf ?? ['#b9762a', '#a96a28', '#c58632']).map(hex), paint = o.moss && ((v, i, j) => (!bare((rings[i][0] + rings[i + 1][0]) / 2, v[0], v[1]) && norm(v)[1] > -(o.belly ?? 9) ? turf[(hash(seed, i, j, 3) * 3) | 0] : null));
+  g.lathe(col, rings, { paint: paint || undefined, rot: [Math.PI / 2, 0, 0], sides, rough: o.rough ?? .09, seed, shade: o.shade ?? .13 });
   if (o.moss) {
     const count = Math.round(TAU * (ra + rb) / 2 * (len + (ra + rb) * .7) * (o.thick ?? 2.6) / (1 + (ra + rb) * .06));
-    const base = hex('#a8641c'), tips = ['#f0b23a', '#e59a2c', '#ffcb58', '#d98a2e'].map(hex);
+    const base = hex(o.turf?.[1] ?? '#a8641c'), tips = (o.tips ?? ['#f0b23a', '#e59a2c', '#ffcb58', '#d98a2e']).map(hex), k = o.blade ?? 1;
     for (let i = 0; i < count; i++) {
       const z = -ra * .75 + hash(seed, i, 1) * (len + (ra + rb) * .75), a = hash(seed, i, 2) * TAU, t = Math.min(1, Math.max(0, z / (len || 1))), r = ra + (rb - ra) * t;
       const cap = z < 0 ? z / ra : z > len ? (z - len) / rb : 0, s = Math.sqrt(Math.max(0, 1 - cap * cap));
       const nn = [Math.sin(a) * s, Math.cos(a) * s, cap];
-      if (o.belly && nn[1] < -o.belly) continue;
+      if ((o.belly && nn[1] < -o.belly) || bare(z, nn[0], nn[1])) continue;
       const c = Math.min(len, Math.max(0, z)), p = [nn[0] * r * .97, nn[1] * r * .97, c + nn[2] * r * .97];
       const lean = norm([nn[0] * .1 + hash(seed, i, 3) - .5, -.25 + hash(seed, i, 4) - .5, (o.lean ?? 1) + .1]);
-      g.tuft(p, nn, lean, .8 + hash(seed, i, 5) * .8, .2 + hash(seed, i, 6) * .16, base, tips[(hash(seed, i, 7) * 4) | 0]);
+      g.tuft(p, nn, lean, (.8 + hash(seed, i, 5) * .8) * k, (.2 + hash(seed, i, 6) * .16) * k, base, tips[(hash(seed, i, 7) * 4) | 0]);
     }
   }
   o.deco?.(g);

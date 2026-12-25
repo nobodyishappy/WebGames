@@ -20,7 +20,15 @@ export class Player {
     this.settle(giant, h.n[1] > .6 ? STAND : HANG);
   }
   settle(giant, off) {
-    for (let i = 0; i < 3; i++) { const h = giant.near(this.p); this.part = h.part; this.n = h.n; this.p = add(this.p, h.n, off - h.d); }
+    for (let i = 0; i < 3; i++) {
+      // in the groove where two parts meet, the one you can stand on wins over the wall beside it
+      let h = giant.near(this.p);
+      // clinging to a wall, stay on it until something else is clearly closer
+      const wall = this.gripping && this.n[1] <= .6 && this.part?.near(this.p), keep = wall && wall.n[1] <= .6 && wall.d < h.d + .45 && this.part.holds(wall.n, wall.t); if (keep) h = wall;
+      const s = !keep && h.n[1] <= .6 && giant.stand(this.p, h.d + (this.gripping ? .35 : .9)); if (s) { h = s; off = STAND; }
+      else if (!keep && this.gripping && h.n[1] <= .6 && !h.part.holds(h.n, h.t)) h = giant.hold(this.p, h.d + .6) ?? h; // bare skin beside the moss doesn't shake you off it
+      this.part = h.part; this.n = h.n; this.at = h.t; this.p = add(this.p, h.n, off - h.d);
+    }
     this.loc = this.part.local(this.p);
   }
   leave(v) { this.mode = 'air'; this.air = 0; this.v = v; this.lock = .28; this.part = null; this.pulling = null; this.glide = false; this.gripping = false; }
@@ -36,13 +44,14 @@ export class Player {
     if (!this.on && r > 126) { this.p[0] *= 126 / r; this.p[2] *= 126 / r; }
     this.stride += dt * (this.mode === 'air' ? 3 : this.move * (this.gripping ? 7 : 11));
   }
-  canHold(h, reach) { return h.part.holds(h.n) && h.d < reach && !this.spent && this.grip > 1 && this.lock < 0; }
+  canHold(h, reach) { return h.part.holds(h.n, h.t) && h.d < reach && !this.spent && this.grip > 1 && this.lock < 0; }
   climb(dt, input, f, stick, g) {
     const old = this.p, now = this.part.world(this.loc);
     this.carry = this.carry.map((v, i) => damp(v, clamp((now[i] - old[i]) / dt, -40, 40), 12, dt)); this.p = now;
     this.settle(g, this.n[1] > .6 ? STAND : HANG);
     const n = this.n, isFlat = n[1] > .6, was = this.gripping;
-    this.gripping = input.grip && !this.spent && this.grip > 0 && (this.part.holds(n) || isFlat);
+    this.gripping = input.grip && !this.spent && this.grip > 0 && (this.part.holds(n, this.at) || isFlat || was); // carried onto something bare, you can scrabble back but it costs you
+    const bare = this.gripping && !isFlat && !this.part.holds(n, this.at);
     if (this.gripping && !was) this.emit('grab');
     if (!this.gripping && !isFlat) return this.leave(add(this.carry, n, 2.5));
     if (g.shake > .45 && !this.gripping) { this.emit('thrown'); return this.leave(add(add(this.carry.map((v) => v * .4), n, 8), UP, 9)); }
@@ -62,14 +71,19 @@ export class Player {
       if (pin.k >= 1) { pin.out = true; this.pulling = null; this.nearPin = null; this.grip = 100; this.emit('pin', { pin }); }
     }
     if (stick > .05 && len(dir) > 0) {
-      const speed = (this.gripping ? 4.3 : 7.2) * stick * (1 - g.shake * .75), from = this.p;
+      const speed = (this.gripping ? 3.1 : 6.4) * stick * (1 - g.shake * .75), from = this.p, base = this.part;
       this.p = add(this.p, dir, speed * dt); this.face = dir;
+      if (this.gripping && isFlat) { // holding on and walking into a wall: take hold of it
+        const w = g.parts.filter((q) => q !== this.part).map((q) => q.near(this.p)).find((h) => h.d < 1.1 && h.n[1] <= .6 && dot(dir, h.n) < -.3 && h.part.holds(h.n, h.t));
+        if (w) { this.part = w.part; this.n = w.n; this.settle(g, HANG); return this.drain(3 * g.tire * dt); }
+      }
       this.settle(g, isFlat ? STAND : HANG);
-      if (this.gripping && !this.part.holds(this.n) && this.n[1] < .6) { this.p = from; this.settle(g, HANG); }
+      if (this.gripping && !bare && !this.part.holds(this.n, this.at) && this.n[1] < .6) { this.p = from; this.settle(g, HANG); }
+      if (!this.gripping && isFlat && this.n[1] <= .6 && this.part !== base && g.stand(from, 1.3)) { this.p = from; this.settle(g, STAND); } // walked into a wall
       if (!this.gripping && Math.floor(this.stride / Math.PI) !== Math.floor((this.stride + dt * 11) / Math.PI)) this.emit('step');
     } else this.face = tangent(this.face, n);
     const steep = this.n[1] < .6;
-    const drain = !this.gripping ? (this.pulling ? 3 : -26) : g.shake > .3 ? 15 : (steep ? 3 + this.move * 1.6 : 1) + (this.pulling ? 3 : 0);
+    const drain = !this.gripping ? (this.pulling ? 3 : -26) : g.shake > .3 ? g.buck : ((steep ? 3 + this.move * 1.6 : 1) + (this.pulling ? 3 : 0)) * g.tire + (bare ? 9 : 0);
     this.drain(drain * dt);
     if (this.p[1] - ground(this.p[0], this.p[2]) < .6 && !this.gripping) return this.leave([0, 0, 0]);
     if (input.jump) {
@@ -106,7 +120,8 @@ export class Player {
     this.p = add(this.p, this.v, dt);
     const h = this.push(giant);
     if (input.grip && this.canHold(h, 1.7)) { this.emit('grab'); return this.attach(h, giant); }
-    if (h.d < STAND && h.n[1] > .6 && this.lock < 0) { this.emit('land', { v: .15 }); return this.attach(h, giant); }
+    const spot = this.lock < 0 && (h.n[1] > .6 ? h.d < STAND && h : giant.stand(this.p, STAND + .1));
+    if (spot) { this.emit('land', { v: .15 }); return this.attach(spot, giant); }
     if (h.d < .6) { this.p = add(this.p, h.n, .6 - h.d); const k = dot(this.v, h.n); if (k < 0) this.v = add(this.v, h.n, -k); }
     const y = floor(this.p[0], this.p[2], this.p[1] - STAND + .3) + STAND;
     if (this.p[1] <= y && this.v[1] <= 0) {

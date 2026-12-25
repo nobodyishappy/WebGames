@@ -27,16 +27,17 @@ let level = 0, giant, player, landMesh, growth, lamps, phase = 'menu', time = 0,
 const cam = { yaw: Math.PI, pitch: .2, dist: 10, eye: [0, 20, 60], to: [0, 10, 0], focus: [0, 0, 0], fov: 1.05, idle: 0 };
 
 function drop(mesh) { if (!mesh) return; r.gl.deleteVertexArray(mesh.vao); r.gl.deleteBuffer(mesh.inst); r.meshes.splice(r.meshes.indexOf(mesh), 1); }
-function load(i) {
+function load(i, start) {
   level = i; [landMesh, growth, lamps, ...ruins.map((k) => k.mesh)].forEach(drop); giant?.parts.forEach((p) => drop(p.mesh));
   const made = build(i); landMesh = r.mesh(made.land); growth = r.mesh(made.growth); growth.shadow = false; lamps = made.lamps.data.length ? r.mesh(made.lamps) : null; if (lamps) lamps.shadow = false;
   for (const k of ruins) { k.mesh = r.mesh(k.geo); k.geo = null; }
-  giant = new KINDS[i](); giant.parts.forEach((p) => { p.mesh = r.mesh(p.geo()); });
-  player = new Player(event); player.reset([0, 0, 52]); bits = []; weather = 0; run = 0; slow = 0; fallen = 0; cam.yaw = Math.PI; cam.pitch = .12;
+  giant = new KINDS[i](); if (start && !i) giant.pos = [0, 0, -96]; // under the hill, on its way out
+  giant.parts.forEach((p) => { p.mesh = r.mesh(p.geo()); });
+  player = new Player(event); player.reset([0, 0, start && !i ? -8 : 52]); bits = []; weather = 0; run = 0; slow = 0; fallen = 0; cam.yaw = Math.PI; cam.pitch = .02;
   giant.update(1 / 60, { p: player.p, on: false });
 }
 function begin(i) {
-  wake(); load(i); phase = 'intro'; wake0 = 0; $('#menu').hidden = true; $('#hud').hidden = true; seen = new Set(); input.clear(); input.lock();
+  wake(); load(i, true); phase = 'intro'; wake0 = 0; $('#menu').hidden = true; $('#hud').hidden = true; seen = new Set(); input.clear(); input.lock();
   card(giant.name, giant.line); sfx.groan(giant.pitch); $('#touch').hidden = !input.touch; document.body.classList.toggle('fingers', input.touch);
 }
 function card(a, b) { const c = $('#card'); c.hidden = true; void c.offsetWidth; $('#card h2').textContent = a; $('#card p').textContent = b; c.hidden = false; }
@@ -96,7 +97,7 @@ function step(dt) {
   const k = phase === 'play' ? input.read() : { x: 0, y: 0, grip: phase === 'won' && player.on, jump: false, hold: phase === 'won', pull: false };
   if (phase === 'play') { run += dt; if (input.take('call')) call(); }
   const look = norm([Math.sin(cam.yaw), 0, Math.cos(cam.yaw)]);
-  const foe = phase === 'play' || phase === 'won' ? { p: player.p, v: player.v, on: player.on } : { p: [Math.sin(time * .1) * 45, 0, Math.cos(time * .1) * 45], on: false };
+  const foe = phase === 'play' || phase === 'won' ? { p: player.p, v: player.v, on: player.on } : phase === 'intro' && !level ? { p: player.p, on: false } : { p: [Math.sin(time * .1) * 45, 0, Math.cos(time * .1) * 45], on: false };
   if (phase !== 'play') giant.cool = Math.max(giant.cool, 2.5);
   giant.update(dt, foe);
   if (phase !== 'menu') { if (phase === 'won') player.grip = 100; player.update(dt, k, look, giant); }
@@ -116,7 +117,7 @@ function step(dt) {
   }
   if (phase === 'play') {
     if (player.hearts <= 0) { // carried to the edge; pulled pins stay pulled
-      fallen++; const a = Math.atan2(player.p[0], player.p[2]); player.reset([Math.sin(a) * 62, 0, Math.cos(a) * 62]); player.safe = 3; giant.cool = 5; giant.ring = null;
+      fallen++; const a = Math.atan2(player.p[0], player.p[2]); player.reset([Math.sin(a) * (level ? 62 : 80), 0, Math.cos(a) * (level ? 62 : 80)]); player.safe = 3; giant.cool = 5; giant.ring = null;
       hint('You come to at the edge of the ruins. The pins you pulled are still out.', 5);
     }
     teach();
@@ -142,7 +143,7 @@ function teach() {
   if (giant.warned && player.on) hint(`Hold on! (${g})`, .3, true);
   else if (hintT > 0) return;
   else if (run > 1 && once('goal', giant.hint, 7)) return;
-  else if (!level && run > 8 && once('grip', `Golden moss is climbable. Get close and hold ${g} to cling.`, 7)) return;
+  else if (!level && run > 8 && once('grip', `Golden moss is climbable, concrete is not. Get close and hold ${g} to cling.`, 7)) return;
   else if (player.gripping && once('climb', `Keep holding ${g}. Climb with ${input.name('move')}, leap with ${j}.`, 5)) return;
   else if (player.on && !player.gripping && player.n[1] > .7 && once('rest', `Let go of ${g} on flat ground to get your grip back. Red beams mark the pins.`, 6)) return;
   else if (player.mode === 'air' && player.p[1] - ground(player.p[0], player.p[2]) > 8 && once('glide', `Hold ${j} in the air to glide.`, 4)) return;
@@ -163,19 +164,22 @@ function over(eye, to) {
 function camera(dt) {
   const p = player.p; let to, dist, eye;
   if (phase === 'menu' || phase === 'intro' || phase === 'won') {
-    wake0 += dt; const c = level === 2 ? point(giant.segs[4].m, 0, 0, 0) : [giant.pos[0], ground(giant.pos[0], giant.pos[2]) + (level ? 17 : 12), giant.pos[2]];
-    const a = phase === 'won' ? wake0 * .07 - .75 : phase === 'menu' ? time * .05 + .6 : -.5 + wake0 * .2, far = [50, 58, 54][level] + (phase === 'intro' ? 6 - wake0 * 2 : 0), up = phase === 'intro' ? 5 : phase === 'won' ? 18 : 9;
+    wake0 += dt; const c = level === 2 ? point(giant.segs[4].m, 0, 0, 0) : [giant.pos[0], ground(giant.pos[0], giant.pos[2]) + (level ? 17 : 19), giant.pos[2]];
+    const a = phase === 'won' ? wake0 * .07 - .75 : phase === 'menu' ? time * .05 + .6 : -.5 + wake0 * .2, far = [78, 58, 54][level] + (phase === 'intro' ? 6 - wake0 * 2 : 0), up = phase === 'intro' ? 5 : phase === 'won' ? (level ? 18 : 28) : 9;
     const yaw = phase === 'menu' ? a : giant.yaw + a; eye = [c[0] + Math.sin(yaw) * far, 0, c[2] + Math.cos(yaw) * far]; eye[1] = Math.max(ground(eye[0], eye[2]) + 4, up + ground(c[0], c[2])); eye[1] = over(eye, c); to = c;
-    if (phase === 'menu' && r.canvas.clientWidth > 700) { const s = norm(cross(sub(to, eye), [0, 1, 0])); to = add(to, s, -13); }
+    if (phase === 'intro' && !level) { eye = [5 - wake0 * .5, ground(5, 6) + 1.7, 7 - wake0 * .9]; to = [0, 14 + wake0 * 1.6, giant.pos[2] + 30]; }
+    if (phase === 'menu' && r.canvas.clientWidth > 700) { const s = norm(cross(sub(to, eye), [0, 1, 0])); to = add(to, s, level ? -13 : -20); }
     if (wake0 < dt * 1.5) { cam.eye = eye; cam.to = to; }
     cam.eye = damp3(cam.eye, eye, 2.5, dt); for (const k of rocks) if (inside(k, cam.eye[0], cam.eye[2], .6) && k.top < 9) cam.eye[1] = Math.max(cam.eye[1], k.top + .7); cam.to = damp3(cam.to, to, 3, dt); cam.focus = c; return;
   }
   const [dx, dy] = input.look(dt); cam.idle = dx || dy ? 0 : cam.idle + dt;
   cam.yaw -= dx; cam.pitch = clamp(cam.pitch + dy, -1.1, 1.35);
   if (player.on && player.n[1] < .5 && cam.idle > 1.2) { const want = Math.atan2(-player.n[0], -player.n[2]), d = angleTo(cam.yaw, want); if (Math.abs(d) < 1.9) cam.yaw += d * (1 - Math.exp(-1.1 * dt)); }
-  cam.dist = damp(cam.dist, player.on ? 13 : player.mode === 'air' ? 13 : 10, 2, dt);
-  const dir = [Math.sin(cam.yaw) * Math.cos(cam.pitch), -Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)];
-  to = add(p, [0, 1.4, 0]); if (player.on) to = add(to, player.n, 1); dist = cam.dist;
+  cam.dist = damp(cam.dist, player.on ? (level ? 13 : 16) : player.mode === 'air' ? 13 : 10, 2, dt);
+  // low behind the climber on foot, and lower still beside something tall
+  const pitch = cam.pitch - (cam.loom ?? 0) * .08; cam.rise = damp(cam.rise ?? .7, player.on ? 1.4 : .7, 3, dt);
+  const dir = [Math.sin(cam.yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(cam.yaw) * Math.cos(pitch)];
+  to = add(p, [0, cam.rise, 0]); if (player.on) to = add(to, player.n, 1); dist = cam.dist;
   // stop short of anything solid
   const clear = (s, room) => giant.near(add(to, dir, -s)).d > room;
   let free = 1; while (free < dist && clear(free, .9)) free += .6; free = Math.min(free, dist);
@@ -183,13 +187,16 @@ function camera(dt) {
   const wall = (s) => { const q = add(to, dir, -s); return rocks.some((k) => q[1] < k.top + .3 && inside(k, q[0], q[2], .4)); };
   let gap = 1.2; while (gap < dist && !wall(gap)) gap += .5;
   // no room on this side: look from beyond the giant instead, where the climber shows through as an outline
-  const far = free < (cam.far ? 5 : 3.4); if (far) { free = 6; while (free < 40 && !clear(free, 2)) free += 1; }
+  const far = free < (cam.far ? 5 : 3.4); if (far) { free = 6; while (free < 60 && !clear(free, 2)) free += 1; }
   if (!far && !player.on) free = Math.min(free, gap);
   if (far !== !!cam.far) { cam.far = far; cam.gap = free; }
   cam.gap = free < (cam.gap ?? dist) ? damp(cam.gap ?? dist, free, 14, dt) : damp(cam.gap, free, 2.5, dt);
   cam.to = damp3(cam.to, to, 16, dt); if (len(sub(cam.to, to)) > 6) cam.to = to;
   eye = add(cam.to, dir, -cam.gap); const h = giant.near(eye); if (h.d < 1.1) eye = add(eye, h.n, 1.1 - h.d); eye[1] = Math.max(eye[1], ground(eye[0], eye[2]) + .5);
   cam.eye = eye; cam.focus = [p[0], 0, p[2]];
+  // near something tall, tip the view up at it
+  const tall = level < 2 && !player.on ? smooth(75, 32, Math.hypot(giant.pos[0] - p[0], giant.pos[2] - p[2])) * smooth(.55, .15, cam.pitch) : 0;
+  cam.loom = damp(cam.loom ?? 0, tall, 1.5, dt);
 }
 
 function draw(dt) {
@@ -205,7 +212,7 @@ function draw(dt) {
     r.draw(M.pin, mul(f, trs(jig, 0, pin.k * 1.4 - .1, Math.PI / 2)), undefined, 0);
     if (phase !== 'menu') r.draw(M.beam, trs(q.p[0], q.p[1] + 1.5, q.p[2]), pink, 1, .3 + .12 * Math.sin(time * 3));
   }
-  if (giant.ring) { const g = giant.ring, y = ground(g.p[0], g.p[2]), a = 1 - g.r / 25; r.draw(M.ring, trs(g.p[0], y - .3, g.p[2], 0, 0, 0, g.r, 1.6, g.r), [1, .93, .8], .7, .2 + a * .7); }
+  if (giant.ring) { const g = giant.ring, y = ground(g.p[0], g.p[2]), a = 1 - g.r / (giant.ringMax + 1); r.draw(M.ring, trs(g.p[0], y - .3, g.p[2], 0, 0, 0, g.r, 1.6, g.r), [1, .93, .8], .7, .2 + a * .7); }
   if (giant.mark && giant.state === 'windup') r.draw(M.ring, trs(giant.mark[0], giant.mark[1] - .1, giant.mark[2], 0, 0, 0, 4 + (1.6 - giant.st) * 3, .5, 4 + (1.6 - giant.st) * 3), pink, 1, .8);
   if (phase !== 'menu') climber(player, dt);
   for (const b of bits) {
@@ -213,6 +220,7 @@ function draw(dt) {
     r.draw(b.mesh, b.shape ? trs(...b.p, sp, sp * .7, 0, ...b.shape) : trs(...b.p, sp + b.size * 9, sp, 0, s), b.color, b.glow, Math.min(.99, b.a * (b.mesh === M.pin ? 1 : 1 - k * k)));
   }
   const q = still ? 0 : quake * .55 + (player.on ? giant.shake * .16 : 0), c = { ...cam, eye: add(cam.eye, [Math.sin(time * 61) * q, Math.sin(time * 73) * q, Math.sin(time * 47) * q]) };
+  if (phase === 'play') { c.to = add(cam.to, [0, cam.loom * 1.9 + (1.4 - cam.rise) * 1.3, 0]); c.fov = cam.fov + cam.loom * .12; }
   r.resize(1.5); r.render(c, env, time);
 }
 let shown = '';

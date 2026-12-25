@@ -1,35 +1,39 @@
 // The giants. Each is a set of tapered capsules placed every frame; the same capsules are what
 // the player walks on, climbs and is pushed by.
-import { limb, Geo } from './geo.js';
+import { limb, Geo, isBare } from './geo.js';
 import { clamp, lerp, damp, smooth, hash, trs, mul, point, turn, unturn, frame, add, sub, len, norm, dot, angleTo, TAU } from './math.js';
 import { ground } from './land.js';
-import { tower } from './ruins.js';
+import { part, tower, plates, ledge } from './ruins.js';
 
 const UP = [0, 1, 0];
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 class Part {
-  constructor(o) { Object.assign(this, { moss: false, seed: 1 }, o); this.len0 = o.len; this.m = trs(0, 0, 0); this.geo = () => limb({ ...o, len: this.len0 }); }
+  constructor(o) { Object.assign(this, { moss: false, seed: 1 }, o); this.len0 = o.len; this.m = trs(0, 0, 0); this.geo = o.shape ?? (() => limb({ ...o, len: this.len0 })); }
   set(m, length = this.len0) { this.m = m; this.len = length; }
   between(a, b, up, roll) { this.set(frame(a, sub(b, a), up, roll), Math.max(.1, len(sub(b, a)))); }
   /** World point for a position kept as [x, y, z along the length]. */
   world(l) { return point(this.m, l[0], l[1], l[2] >= 0 && l[2] <= 1 ? l[2] * this.len : l[2] < 0 ? l[2] : this.len + l[2] - 1); }
   local(p) { const q = unturn(this.m, sub(p, [this.m[12], this.m[13], this.m[14]])), z = q[2]; return [q[0], q[1], z < 0 ? z : z > this.len ? z - this.len + 1 : z / this.len]; }
-  /** Is there moss here? `n` is the direction out of the surface. */
-  holds(n) { return this.moss && unturn(this.m, n)[1] > -(this.belly ?? 9) - .12; }
+  /** Is there moss here? `n` is the direction out of the surface, `t` how far along. */
+  holds(n, t = -1) { if (!this.moss) return false; const l = unturn(this.m, n); return l[1] > -(this.belly ?? 9) - .12 && !(this.bare && isBare(this.bare, t, Math.atan2(l[0], l[1]))); }
   near(p) {
     const q = unturn(this.m, sub(p, [this.m[12], this.m[13], this.m[14]])), t = clamp(q[2] / this.len), v = [q[0], q[1], q[2] - t * this.len], l = len(v) || 1e-6;
-    return { part: this, d: l - lerp(this.ra, this.rb, t), n: turn(this.m, v.map((k) => k / l)) };
+    return { part: this, t, d: l - lerp(this.ra, this.rb, t), n: turn(this.m, v.map((k) => k / l)) };
   }
 }
 
 export class Giant {
-  parts = []; pins = []; shake = 0; shakeT = -1; nextShake = 9; t = 0; state = 'walk'; st = 0; cool = 4; pos = [0, 0, 0]; yaw = 0; events = []; low = 0; free = false; freeT = 0; crouch = 0;
+  parts = []; pins = []; shake = 0; shakeT = -1; nextShake = 9; t = 0; state = 'walk'; st = 0; cool = 4; pos = [0, 0, 0]; yaw = 0; events = []; low = 0; free = false; freeT = 0; crouch = 0; tire = .75; buck = 15;
   add(o) { const p = new Part(o); this.parts.push(p); return p; }
   /** Drive a pin into a part: how far along it (0-1), and the angle around it from its back. */
   pin(part, t, angle = 0) { const r = lerp(part.ra, part.rb, t); this.pins.push({ part, loc: [Math.sin(angle) * r, Math.cos(angle) * r, clamp(t, .001, .999)], n: [Math.sin(angle), Math.cos(angle), 0], k: 0, out: false }); }
   pinAt(p) { return { p: p.part.world(p.loc), n: turn(p.part.m, p.n) }; }
   near(p) { let best = null; for (const part of this.parts) { const h = part.near(p); if (!best || h.d < best.d) best = h; } return best; }
+  /** The closest surface flat enough to stand on, if any is within reach. */
+  stand(p, reach) { let best = null; for (const part of this.parts) { const h = part.near(p); if (h.n[1] > .6 && h.d < (best?.d ?? reach)) best = h; } return best; }
+  /** The closest surface with something to hold, if any is within reach. */
+  hold(p, reach) { let best = null; for (const part of this.parts) { const h = part.near(p); if (h.d < (best?.d ?? reach) && part.holds(h.n, h.t)) best = h; } return best; }
   emit(type, data) { this.events.push({ type, ...data }); }
   go(state) { this.state = state; this.st = 0; }
   startShake() { if (this.shakeT < 0 && !this.free) { this.shakeT = 0; this.emit('groan', { p: this.pitch }); } }
@@ -74,7 +78,7 @@ class Leg {
     if (this.step < 0) { if (canStep && flat(this.foot, this.rest()) > this.reach) { this.step = 0; this.from = this.foot; } else return; }
     this.step += dt / this.time;
     const to = this.rest(.55), k = smooth(0, 1, this.step);
-    this.foot = this.from.map((v, i) => lerp(v, to[i], k)); this.foot[1] += Math.sin(clamp(this.step) * Math.PI) * this.lift;
+    this.foot = this.from.map((v, i) => lerp(v, to[i], k)); this.foot[1] += (this.heavy ? smooth(0, .55, this.step) * (1 - smooth(.72, 1, this.step) ** 2) : Math.sin(clamp(this.step) * Math.PI)) * this.lift;
     if (this.step >= 1) { this.step = -1; this.g.emit('thud', { p: this.foot, r: this.hurt, n: this.weight }); }
   }
   pose(hip, pole) {
@@ -86,32 +90,47 @@ class Leg {
 const eye = (g, x, y, z, r) => g.ball('#241a2c', [x, y, z], r, { rings: 4, sides: 6 });
 
 /** Four legs and half a street on its back. Slams a foot at you, then leaves it planted. */
+const B = 1.6; // how many times larger than it was drawn; its limbs, stride and stomp all follow
 export class Barrow extends Giant {
-  static title = 'Old Barrow'; name = 'Old Barrow'; line = 'It used to bring the rain.'; pitch = 1; shakeLen = 2.1; shakeGap = 10; ring = null;
-  hint = 'Bait a stomp, dodge the ring, then climb the leg it leaves planted.'; eyes = [[2.5, 1.2, 3.4], [-2.5, 1.2, 3.4]]; eyeSize = .6;
+  static title = 'Old Barrow'; name = 'Old Barrow'; line = 'It used to bring the rain.'; pitch = 1; shakeLen = 2.1; shakeGap = 13; ring = null; ringMax = 34; tire = .33; dip = 0; buck = 9; pos = [0, 0, -24];
+  hint = 'Bait a stomp, dodge the ring, then climb the leg it leaves planted.'; eyes = [[2.5 * B, 1.2 * B, 3.4 * B], [-2.5 * B, 1.2 * B, 3.4 * B]]; eyeSize = .6 * B;
+  // short, dense, dusty moss: long blades would make it look like a small animal
+  add(o) {
+    const big = { ra: o.ra * B, rb: o.rb * B, len: o.len * B, bare: o.bare };
+    return super.add({ sides: 30, seg: 1.5, rough: .05, thick: 11, blade: .46, shade: .05, turf: ['#94713a', '#8d6b37', '#9a763d'], tips: ['#d2a044', '#bb8a38', '#e0b257', '#a87a34'], ...o, ...big, deco: (g) => { if (o.deco) g.stamp(part(o.deco), trs(0, 0, 0, 0, 0, 0, B)); if (o.bare) plates(g, big, ['#a09688', '#8d857c', '#a8917a', '#7d7a78'], o.seed); } });
+  }
+  shelf(put) { const l = 4.4, seed = 80 + this.shelves.length, p = super.add({ ra: 1, rb: 1, len: l, moss: true, seed, shape: () => ledge(l, seed) }); p.put = put; this.shelves.push(p); }
+  shelves = [];
   constructor() {
-    super(); const stone = '#4d6285', dark = '#3d4f70';
-    this.torso = this.add({ ra: 7, rb: 7.6, len: 17, color: stone, moss: true, seed: 3, belly: .35, lean: -1, deco: (g) => {
-      for (let i = 0; i < 7; i++) { // the block it was lying under when it got up
-        const x = (i % 2 ? 1 : -1) * (3.5 + hash(i, 5) * .8), z = .5 + i * 2.1, h = 3 + hash(i, 6) * 3.4;
-        g.stamp(tower({ w: 2.6, d: 2.5, h, color: ['#a39a90', '#b08a70', '#8f8078'][i % 3], seed: i + 3, bay: 1.3, floor: 1.2, low: .35, sunk: 1.5 }), trs(x, Math.sqrt(49 - x * x) - .5, z, 0, hash(i, 7) * .6, -x * .06));
+    super(); const stone = '#6d6a6c', dark = '#59565c';
+    this.torso = this.add({ ra: 7, rb: 7.6, len: 17, color: stone, moss: true, seed: 3, belly: .35, bare: [[.3, .7, .85, 1.75], [.3, .7, -1.75, -.85]], lean: -1, deco: (g) => {
+      for (let i = 0; i < 6; i++) { // the block it was lying under when it got up
+        const x = (i % 2 ? 1 : -1) * (4.5 + hash(i, 5) * .7), z = .8 + i * 2.5, h = 2.2 + hash(i, 6) * 2.6;
+        g.stamp(tower({ w: 2.7, d: 2.6, h, color: ['#a39a90', '#b08a70', '#8f8078'][i % 3], seed: i + 3, bay: 1.35, floor: 1.9, low: .35, sunk: 1.5 }), trs(x, Math.sqrt(49 - x * x) - .5, z, 0, hash(i, 7) * .6, -x * .06));
       }
       for (let i = 0; i < 16; i++) { const a = (i % 2 ? 1 : -1) * (1.15 + hash(i, 1) * .5); g.ball(dark, [Math.sin(a) * 7, Math.cos(a) * 7, i * 1.05], [1.3, 1.6, 1.5], { rough: .4, seed: i, rings: 4, sides: 6 }); }
     } });
-    this.hump = this.add({ ra: 5.2, rb: 4.4, len: 6, color: stone, moss: true, seed: 5, lean: -1 });
+    this.hump = this.add({ ra: 5.2, rb: 4.4, len: 6, color: stone, moss: true, seed: 5, lean: -1, bare: [[.55, 1.01, .75, 1.9], [.55, 1.01, -1.9, -.75]] });
     this.neck = this.add({ ra: 4.6, rb: 3.4, len: 8, color: stone, moss: true, seed: 6, lean: -1 });
     this.head = this.add({ ra: 3.4, rb: 2.7, len: 4.5, color: dark, moss: true, seed: 7, belly: -.35, lean: -1, deco: (g) => {
       for (const s of [1, -1]) {
         eye(g, s * 2.4, 1.1, 3.2, .85);
         g.lathe('#8a4a34', [[0, .7], [3, .6], [5.5, .5], [5.5, 0]], { at: [s * 2.5, .4, .6], rot: [.9, 0, -s * 1.15], sides: 4 });
       }
-      g.ball('#33425e', [0, -.6, 6.6], [1.9, 1.5, 1.2], { rough: .2, rings: 4, sides: 7 });
+      g.ball('#4c4950', [0, -.6, 6.6], [1.9, 1.5, 1.2], { rough: .2, rings: 4, sides: 7 });
     } });
     this.tail = this.add({ ra: 2.6, rb: .9, len: 8, color: stone, moss: true, seed: 8 });
     this.legs = [[6, 7.5], [-6, 7.5], [6, -7], [-6, -7]].map(([x, z], i) => new Leg(this, {
-      stand: [x * 1.15, z], hip: [x, -1.5, z], sole: 1.6, reach: 3.2, time: 1.05, lift: 3, l1: 8, l2: 8, hurt: 5, weight: .55,
-      upper: this.add({ ra: 4.1, rb: 3, len: 8, color: stone, moss: true, seed: 20 + i }), lower: this.add({ ra: 2.9, rb: 3.1, len: 8, color: dark, moss: true, seed: 30 + i, deco: (g) => { for (let k = 0; k < 5; k++) g.ball('#efe3cf', [Math.sin(k - 2) * 2.7, Math.cos(k - 2) * 2.7, 9.4], [.8, .7, 1.2], { rings: 3, sides: 5 }); } }),
+      stand: [x * 1.15 * B, z * B], hip: [x, -1.5, z], sole: 1.6 * B, reach: 3.2 * B, time: 2.1, heavy: true, lift: 3.4 * B, l1: 8 * B, l2: 8 * B, hurt: 7, weight: 1,
+      upper: this.add({ ra: 4.1, rb: 3, len: 8, color: stone, moss: true, seed: 20 + i, bare: [[.56, .88, -.42, .42]] }), lower: this.add({ ra: 2.9, rb: 3.1, len: 8, color: dark, moss: true, seed: 30 + i, bare: [[.12, .4, -.45, .45]], deco: (g) => { for (let k = 0; k < 5; k++) g.ball('#efe3cf', [Math.sin(k - 2) * 2.7, Math.cos(k - 2) * 2.7, 9.4], [.8, .7, 1.2], { rings: 3, sides: 5 }); } }),
     }));
+    // somewhere to rest: one ledge on the outside of each thigh, and one above it on the flank
+    [[6, 7.5], [-6, 7.5], [6, -7], [-6, -7]].forEach(([x], i) => {
+      const s = Math.sign(x) * (i < 2 ? 1 : -1), leg = this.legs[i];
+      this.shelf((p) => { const m = leg.upper.m, r = lerp(leg.upper.ra, leg.upper.rb, .5) + .7, c = point(m, s * r, 0, leg.upper.len * .5), along = norm([m[4], 0, m[6]]); p.between(add(c, along, -2.2), add(c, along, 2.2), UP); });
+      const t = i < 2 ? .86 : .16, a = 1.22 * Math.sign(x);
+      this.shelf((p) => { const r = lerp(this.torso.ra, this.torso.rb, t) + .7, q = (z) => point(this.torso.m, Math.sin(a) * r, Math.cos(a) * r, this.torso.len * t + z); p.between(q(-2.2), q(2.2), UP); });
+    });
     this.pin(this.torso, .06, .1); this.pin(this.hump, .7, 0); this.pin(this.head, .35, 0);
   }
   think(dt, foe) {
@@ -119,33 +138,36 @@ export class Barrow extends Giant {
     if (this.free) { this.legs.forEach((l) => { l.held = null; }); return; }
     const d = flat(foe.p, this.pos);
     if (this.state === 'walk') {
-      if (foe.on) return this.shakeT < 0 ? this.stroll(dt, 2.2) : undefined;
-      this.toward(foe.p, .3, d > 13 ? 4 : 0, dt);
+      if (foe.on) return this.shakeT < 0 ? this.stroll(dt, 2) : undefined;
+      this.toward(foe.p, .2, d > 13 * B ? 2.9 : 0, dt);
       const ahead = Math.abs(angleTo(this.yaw, Math.atan2(foe.p[0] - this.pos[0], foe.p[2] - this.pos[2])));
-      if (d < 27 && ahead < 1 && this.cool < 0) { this.leg = this.legs[0].rest() && flat(this.legs[0].foot, foe.p) < flat(this.legs[1].foot, foe.p) ? this.legs[0] : this.legs[1]; this.from = this.leg.foot; this.go('windup'); this.emit('groan', { p: 1.3 }); }
+      if (d < 27 * B && ahead < 1 && this.cool < 0) { this.leg = this.legs[0].rest() && flat(this.legs[0].foot, foe.p) < flat(this.legs[1].foot, foe.p) ? this.legs[0] : this.legs[1]; this.from = this.leg.foot; this.go('windup'); this.emit('groan', { p: 1.3 }); }
     } else if (this.state === 'windup') {
-      if (this.st < 1.15) { const r = this.leg.rest(), v = sub(foe.p, r), l = Math.hypot(v[0], v[2]) || 1, k = Math.min(l, 9) / l; this.aim = [r[0] + v[0] * k, 0, r[2] + v[2] * k]; this.aim[1] = ground(this.aim[0], this.aim[2]) + 1.6; }
-      const k = smooth(0, 1.1, this.st), down = smooth(1.5, 1.72, this.st), p = this.from.map((v, i) => lerp(v, this.aim[i], k)); p[1] += k * 8.5 * (1 - down);
+      if (this.st < 1.5) { const r = this.leg.rest(), v = sub(foe.p, r), l = Math.hypot(v[0], v[2]) || 1, k = Math.min(l, 9 * B) / l; this.aim = [r[0] + v[0] * k, 0, r[2] + v[2] * k]; this.aim[1] = ground(this.aim[0], this.aim[2]) + 1.6 * B; }
+      const k = smooth(0, 1.5, this.st), down = smooth(2, 2.2, this.st) ** 2, p = this.from.map((v, i) => lerp(v, this.aim[i], k)); p[1] += k * 8.5 * B * (1 - down);
       this.leg.held = p;
-      if (this.st > 1.72) { this.ring = { p: this.aim, r: 2 }; this.emit('thud', { p: this.aim, r: 5.5, n: 1.2, ring: true }); this.go('rest'); }
+      if (this.st > 2.2) { this.dip = 2.2; this.ring = { p: this.aim, r: 2 }; this.emit('thud', { p: this.aim, r: 7.5, n: 1.6, ring: true }); this.go('rest'); }
     } else if (this.state === 'rest' && this.st > 5.5) { this.leg.held = null; this.leg.foot = this.leg.foot.slice(); this.cool = 3; this.go('walk'); }
-    if (this.ring) { this.ring.r += 17 * dt; if (this.ring.r > 24) this.ring = null; }
+    if (this.ring) { this.ring.r += 17 * dt; if (this.ring.r > this.ringMax) this.ring = null; }
   }
   pose(dt) {
-    const moving = this.legs.some((l) => l.step >= 0), pair = Math.floor(this.t / 1.1) % 4, order = [0, 3, 1, 2];
-    this.legs.forEach((l, i) => l.update(dt, !moving && order[pair] === i));
+    const moving = this.legs.some((l) => l.step >= 0), pair = Math.floor(this.t / 2.4) % 4, order = [0, 3, 1, 2];
+    // each footfall drives the whole body down a little, then it heaves back up
+    this.legs.forEach((l, i) => { const up = l.step >= 0; l.update(dt, !moving && order[pair] === i); if (up && l.step < 0) this.dip = 1; });
+    this.dip = damp(this.dip, 0, 1.8, dt); this.sag = damp(this.sag ?? 0, this.dip, 9, dt);
     const lowest = this.legs.reduce((s, l) => s + ground(l.foot[0], l.foot[2]), 0) / 4, w = this.shake, t = this.t;
     this.y = damp(this.y ?? lowest, lowest, 2, dt);
-    const m = trs(this.pos[0], this.y + 14.6 - this.low * 5.5 + Math.sin(t * 1.1) * .2, this.pos[2], -this.rear * .13 + w * .07 * Math.sin(t * 7.3), this.yaw + w * .06 * Math.sin(t * 5), Math.sin(t * .8) * .02 + w * .15 * Math.sin(t * 8.6));
-    const at = (x, y, z) => point(m, x, y, z), up = turn(m, UP);
-    this.torso.set(mul(m, trs(0, 0, -8.5)));
-    this.hump.set(mul(m, trs(0, 4.6, -.5)));
-    const nod = Math.sin(t * .7) * .5 - this.low * 4 + this.rear * 2, sway = Math.sin(t * .45) * 1.4 + w * 2.2 * Math.sin(t * 8.6 - .9);
+    const m = trs(this.pos[0], this.y + (14.6 - this.low * 5.5) * B + Math.sin(t * .8) * .25 - this.sag * .8, this.pos[2], -this.rear * .13 + this.sag * .012 + w * .07 * Math.sin(t * 4.6), this.yaw + w * .06 * Math.sin(t * 4), Math.sin(t * .65) * .025 + w * .15 * Math.sin(t * 5.4));
+    const at = (x, y, z) => point(m, x * B, y * B, z * B), up = turn(m, UP);
+    this.torso.set(mul(m, trs(0, 0, -8.5 * B)));
+    this.hump.set(mul(m, trs(0, 4.6 * B, -.5 * B)));
+    const nod = Math.sin(t * .7) * .5 - this.low * 4 + this.rear * 2, sway = Math.sin(t * .45) * 1.4 + w * 2.2 * Math.sin(t * 5.4 - .9) ;
     const a = at(0, 1.5, 9.5), b = at(sway * .6, 1.6 + nod * .6, 17);
     this.neck.between(a, b, up); this.head.between(b, at(sway, .2 + nod, 21.4), up);
     this.tail.between(at(0, 0, -11), at(Math.sin(t * .9) * 3 - w * 3 * Math.sin(t * 8), -5, -18), up);
     const f = turn(m, [0, 0, 1]);
     this.legs.forEach((l, i) => l.pose(at(...l.hip), i < 2 ? f : f.map((v) => -v)));
+    this.shelves.forEach((p) => p.put(p));
   }
 }
 

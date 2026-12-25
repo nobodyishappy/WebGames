@@ -13,8 +13,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 #pins i.out { background: var(--red); transform: translateY(-5px) rotate(18deg); opacity: .55; }
 #hearts i { width: 20px; height: 20px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--red); border: 2px solid var(--paper); }
 #hearts i.gone { background: transparent; opacity: .6; }
-#hint { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); width: max-content; max-width: min(88vw, 560px); padding: 7px 16px; background: var(--paper); text-align: center; border-radius: 3px; opacity: 0; transition: opacity .3s; }
-.fingers #hint { bottom: auto; top: 64px; }
+#hint { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); width: max-content; max-width: min(88vw, 560px); padding: 7px 16px; background: var(--paper); text-align: center; border-radius: 3px; opacity: 0; transition: opacity .3s; }
 .fingers #grip { width: min(200px, 34vw); }
 #hint.show { opacity: 1; } #hint.warn { background: var(--red); color: #fff; }
 #grip, #pull { position: absolute; left: 50%; transform: translateX(-50%); height: 12px; background: rgb(42 33 48 / .55); border: 2px solid var(--paper); border-radius: 7px; }
@@ -38,5 +37,5 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 #touch [data-k=grip] { right: 20px; bottom: 100px; width: 84px; height: 84px; } #touch [data-k=jump] { right: 112px; bottom: 56px; } #touch [data-k=pull] { right: 116px; bottom: 138px; } #touch [data-k=call] { right: 28px; bottom: 26px; width: 58px; height: 58px; } #touch [data-k=pause] { left: 50%; top: 12px; width: 42px; height: 42px; translate: -50%; }
 #stick { position: fixed; left: 26px; bottom: 40px; width: 124px; height: 124px; border-radius: 50%; border: 2px solid var(--paper); background: rgb(42 33 48 / .25); pointer-events: none; } #stick i { position: absolute; inset: 36px; border-radius: 50%; background: var(--paper); }
 .broken { padding: 20vh 24px; text-align: center; }
-@media (max-height: 560px) { #menu { justify-content: flex-start; gap: 10px; padding-block: 18px; } #menu h1 { font-size: 38px; } #hint { bottom: 66px; } #grip { bottom: 26px; } }
+@media (max-height: 560px) { #menu { justify-content: flex-start; gap: 10px; padding-block: 18px; } #menu h1 { font-size: 38px; } #grip { bottom: 26px; } }
 @media (prefers-reduced-motion: reduce) { #card { animation: none; } #choices button:hover:not(:disabled) { translate: none; } }
