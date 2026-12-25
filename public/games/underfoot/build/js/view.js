@@ -39,12 +39,14 @@ void main(){
       vec2 k=floor(e/5.),u=fract(e/5.)-.5-(vec2(h(k),h(k+9.))-.5)*.5; float r=h(k+3.)*.24-.09; float d=length(u*vec2(1.,1.3))-r; if(m==1&&r>.03) s=mix(s,vec3(.60,.50,.41)*(.75+.5*h(k+5.))-u.y*.6,1.-smoothstep(-.02,.03,d)); }
     else if(m==3) s=mix(vec3(.80,.62,.34),vec3(.93,.79,.50),tone*.6+h(floor(e*3.))*.4);
     else if(m==4) s=mix(vec3(.52,.27,.20),vec3(.72,.42,.31),tone)*(.92+.12*sin(e.y*1.4+n(e*.3)*6.));
+    else if(m==6){ vec2 k=floor(e/1.7),u=fract(e/1.7)-.5; float r=1.,id=0.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 z=vec2(x,y),v=z+(vec2(h(k+z),h(k+z+31.))-.5)*.7-u; float d=length(v*vec2(1.,1.25)); if(d<r){ r=d; id=h(k+z+77.); } } // pebbles packed in earth
+      s=mix(mix(vec3(.50,.48,.44),vec3(.74,.68,.58),id),vec3(.27,.18,.13),smoothstep(.34,.56,r)); }
     else { float v=n(e*.33)*.6+n(e*1.1)*.4; s=mix(vec3(.30,.34,.37),vec3(.58,.61,.60),v); s*=.88+.2*smoothstep(.0,.08,abs(n(e*.21+7.)-.5)); }
     s*=.82+.3*gr; s*=mix(1.12,.62,smoothstep(.2,.95,moist)*(m==5?.3:1.));
     float edge=smoothstep(1.,.55,solid); s*=1.+edge*clamp(g.y*1.6,-.4,.75)*(.3+.7*max(sun,.35));
     // turf on the open surface
     float turf=edge*smoothstep(.75,1.,li)*step(.05,g.y); if(m==1) s=mix(s,leaf*(.7+.6*gr)*mix(.8,1.,sun),turf*.75*(1.-season.w*.4));
-    s*=mix(1.,.74,smoothstep(130.,300.,p.y))*mix(.80,1.,sun); col=s;
+    s*=mix(vec3(1),vec3(.74,.75,.80),smoothstep(140.,560.,p.y))*mix(.80,1.,sun); col=s; // cooler and darker with depth
   } else if(m==7){ float top=1.-smoothstep(.5,.95,w[7]+solid); vec3 s=mix(vec3(.12,.40,.47),vec3(.25,.60,.62),.5+.5*n(p*.35+vec2(time*.25,-time*.1))); col=mix(air,s*mix(.55,1.,max(sun,.4)),.80)+top*.28*max(sun,.3); }
   else if(m==8) col=mix(vec3(.80,.87,.93),vec3(1.),n(p*2.))*mix(.62,1.,sun);
   else if(m==9) col=mix(vec3(.85,.52,.12),vec3(1.,.78,.32),smoothstep(.3,.8,w[9]))*mix(.8,1.,sun);
@@ -66,17 +68,17 @@ export class View {
     g.uniform1i(this.u.grid, 0);
   }
   spreadLight(w) { // daylight leaks a little way into every opening
-    const L = this.light, { mat, ground, plan } = w;
-    for (let x = 0; x < W; x++) { const g = ground[x]; for (let y = 0, i = x; y < H; y++, i += W) L[i] = y < g && !plan[i] ? 255 : 0; } // tunnels up through the hill are inside the nest
-    for (let i = W; i < L.length - W; i++) if (!SOLID[mat[i]]) { const v = Math.max(L[i - 1], L[i - W], L[i - W - 1], L[i - W + 1]) - 13; if (v > L[i]) L[i] = v; }
-    for (let i = L.length - W - 1; i > W; i--) if (!SOLID[mat[i]]) { const v = Math.max(L[i + 1], L[i + W], L[i + W + 1], L[i + W - 1]) - 13; if (v > L[i]) L[i] = v; }
+    const L = this.light, { mat, ground, plan } = w, low = Math.min(H, Math.max(...ground) + 26); // it never gets further than this
+    for (let x = 0; x < W; x++) { const g = ground[x]; for (let y = 0, i = x; y < low; y++, i += W) L[i] = y < g && !plan[i] ? 255 : 0; } // tunnels up through the hill are inside the nest
+    for (let i = W; i < (low - 1) * W; i++) if (!SOLID[mat[i]]) { const v = Math.max(L[i - 1], L[i - W], L[i - W - 1], L[i - W + 1]) - 13; if (v > L[i]) L[i] = v; }
+    for (let i = (low - 1) * W - 1; i > W; i--) if (!SOLID[mat[i]]) { const v = Math.max(L[i + 1], L[i + W], L[i + W + 1], L[i + W - 1]) - 13; if (v > L[i]) L[i] = v; }
   }
   draw(w, cam, px, t, wet) {
     const g = this.gl, d = this.data, { mat, moist, tone } = w; if (g.isContextLost()) return;
-    if (this.n++ % 3 === 0) this.spreadLight(w); const L = this.light;
-    for (let i = 0, j = 0; i < mat.length; i++, j += 4) { d[j] = mat[i]; d[j + 1] = moist[i]; d[j + 2] = tone[i]; d[j + 3] = L[i]; }
+    if (this.n++ % 3 === 0) this.spreadLight(w); const L = this.light, y0 = Math.max(0, (cam.y | 0) - 4), y1 = Math.min(H, Math.ceil(cam.y + this.cv.height / px) + 4); // only the rows on screen
+    for (let i = y0 * W, j = 0; i < y1 * W; i++, j += 4) { d[j] = mat[i]; d[j + 1] = moist[i]; d[j + 2] = tone[i]; d[j + 3] = L[i]; }
     g.viewport(0, 0, this.cv.width, this.cv.height);
-    g.activeTexture(g.TEXTURE0); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, d);
+    g.activeTexture(g.TEXTURE0); g.texSubImage2D(g.TEXTURE_2D, 0, 0, y0, W, y1 - y0, g.RGBA, g.UNSIGNED_BYTE, d);
     const u = this.u; g.uniform2f(u.cam, cam.x, cam.y); g.uniform2f(u.res, this.cv.width, this.cv.height); g.uniform1f(u.px, px); g.uniform1f(u.time, t); g.uniform1f(u.sun, w.sun); g.uniform1f(u.wet, wet);
     const s = (w.time / 180) % 4, k = [0, 0, 0, 0], a = s | 0, f = Math.max(0, (s % 1) * 6 - 5); k[a] = 1 - f; k[(a + 1) % 4] += f; g.uniform4fv(u.season, k);
     g.drawArrays(g.TRIANGLES, 0, 3);

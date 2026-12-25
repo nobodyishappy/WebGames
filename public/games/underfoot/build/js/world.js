@@ -1,5 +1,5 @@
 // The earth itself: a grid of grains that fall, flow and soak. No DOM in here.
-export const W = 600, H = 360, DEEP = 60, SEEN = H - DEEP, TPS = 30; // the lowest DEEP rows are bedrock kept off screen
+export const W = 600, H = 660, DEEP = 60, SEEN = H - DEEP, TPS = 30; // the lowest DEEP rows are bedrock kept off screen
 export const M = { AIR: 0, SOIL: 1, LOOSE: 2, SAND: 3, CLAY: 4, STONE: 5, GRAVEL: 6, WATER: 7, SNOW: 8, SEED: 9, SUGAR: 10 };
 const { AIR, SOIL, LOOSE, SAND, CLAY, STONE, GRAVEL, WATER, SNOW, SEED, SUGAR } = M;
 export const SOLID = [0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], PASS = [1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1], GRIP = [0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1];
@@ -24,9 +24,9 @@ export class World {
     reseed(s); this.seed = s;
     const n = W * H;
     this.mat = new Uint8Array(n); this.moist = new Uint8Array(n); this.tone = new Uint8Array(n); this.plan = new Uint8Array(n);
-    this.held = new Uint8Array(n); // settled sand, braced by the grains around it. Only ants can move settled ground
+    this.held = new Uint8Array(n); // settled sand and gravel, braced by the grains around it. Only ants can move settled ground
     this.veg = new Uint16Array(n); this.scent = new Float32Array(n);
-    this.ground = new Int16Array(W);
+    this.ground = new Int16Array(W); this.quiet = new Uint8Array(H); // rows with nothing in them that could move
     this.tick = 0; this.time = DAY * .3; this.rain = 0; this.rainGoal = 0; this.weatherT = 100; this.clear = 0; this.sky = null; // the player's weather: null (nature decides), 'sun', 'rain', 'storm' or 'snow'
   }
   get season() { return ((this.time / SEASON) | 0) % 4; }
@@ -34,7 +34,7 @@ export class World {
   get year() { return ((this.time / SEASON / 4) | 0) + 1; }
   get sun() { return clamp(.5 + 1.5 * Math.sin((this.time / DAY) * Math.PI * 2 - Math.PI / 2 + .45), 0, 1); }
 
-  generate() {
+  generate(under = 0) { // under: the row where a shallower, older world will be laid on top
     const { mat, moist, tone } = this, s = this.seed % 997;
     for (let x = 0; x < W; x++) {
       const top = 112 + (noise(x / 85 + s, 1) - .5) * 62 + (noise(x / 24 + s, 2) - .5) * 13 + (noise(x / 7, s) - .5) * 3;
@@ -42,11 +42,13 @@ export class World {
         const i = y * W + x, d = y - top;
         if (d < 0) continue;
         const warp = d + (noise(x / 50 + s, y / 40) - .5) * 34;
+        const calm = clamp((d - 200) / 150, 0, 1) * .045, seam = under ? clamp((under + 60 - y) / 60, 0, 1) : 0; // fewer, larger patches further down
         let m = SOIL;
-        if (noise(x / 26 + s, y / 9 + 40) > .74 && d > 14) m = SAND;
-        if (noise(x / 44 + 9, y / 13 + s) > .7 && d > 26) m = CLAY;
+        if (noise(x / 26 + s, y / 9 + 40) > .74 + calm && d > 14) m = SAND;
+        if (noise(x / 44 + 9, y / 13 + s) > .7 + calm && d > 26) m = CLAY;
+        if (noise(x / 34 + s, y / 8 + 200) > .8 + calm * .5 && d > 110 && !seam) m = GRAVEL;
         const rock = noise(x / 17 + s * 2, y / 12 + 7) * .75 + noise(x / 6, y / 5 + s) * .25;
-        if (rock > .79 - clamp((d - 60) / 900, 0, .1) && d > 9) m = STONE;
+        if (rock > .79 - (clamp((d - 60) / 2400, 0, .035) * (1 - seam) + clamp((d - 60) / 900, 0, .1) * seam) && d > 9) m = STONE;
         if (y > H - 8 - noise(x / 9, 3) * 5) m = STONE;
         mat[i] = m; moist[i] = clamp(70 + d * .5, 0, 150);
         this.held[i] = 1; tone[i] = clamp(128 + (noise(warp / 9, s) - .5) * 150 + (noise(x / 5, y / 4) - .5) * 40 - (d < 7 ? 60 - d * 8 : 0), 0, 255);
@@ -58,10 +60,10 @@ export class World {
     for (let x = 0; x < W; x++) { let i = x, y = 0; while (y < H - 1 && !SOLID[this.mat[i]]) { y++; i += W; } this.ground[x] = y; }
   }
   swap(i, j) {
-    const { mat, moist, tone, held } = this; held[i] = held[j] = 0;
+    const { mat, moist, tone, held, quiet } = this; held[i] = held[j] = 0; quiet[(i / W) | 0] = quiet[(j / W) | 0] = 0;
     let t = mat[i]; mat[i] = mat[j]; mat[j] = t; t = moist[i]; moist[i] = moist[j]; moist[j] = t; t = tone[i]; tone[i] = tone[j]; tone[j] = t;
   }
-  set(i, m, wet = 90) { this.mat[i] = m; this.held[i] = 0; this.moist[i] = wet; this.tone[i] = 100 + rnd() * 60; }
+  set(i, m, wet = 90) { this.quiet[(i / W) | 0] = 0; this.mat[i] = m; this.held[i] = 0; this.moist[i] = wet; this.tone[i] = 100 + rnd() * 60; }
 
   paint(cx, cy, r, m, density = 1) {
     let n = 0;
@@ -74,12 +76,13 @@ export class World {
   }
 
   step() {
-    const { mat, moist, held } = this, dt = 1 / TPS; this.tick++; this.time += dt;
+    const { mat, moist, held, quiet } = this, dt = 1 / TPS; this.tick++; this.time += dt;
     this.weather(dt);
     const right = this.tick & 1, warm = !this.cold;
-    for (let y = H - 2; y >= 1; y--) for (let k = 0; k < W; k++) {
+    for (let y = H - 2; y >= 1; y--) if (!quiet[y] || (this.tick + y) % 8 === 0) { quiet[y] = 1; for (let k = 0; k < W; k++) {
       const x = right ? k : W - 1 - k, i = y * W + x, m = mat[i];
-      if (m < 2 || m === CLAY || m === STONE || (m === SAND && held[i])) continue;
+      if (m < 2 || m === CLAY || m === STONE || (held[i] && (m === SAND || m === GRAVEL))) continue;
+      quiet[y] = 0;
       const below = i + W, b = mat[below];
       if (held[i] && (m === SEED || m === SUGAR)) { if (b === AIR) { this.swap(i, below); held[below] = 1; } continue; } // stacked by ants: doesn't roll
       if (m === WATER) {
@@ -113,7 +116,7 @@ export class World {
         if ((side === AIR || (side === WATER && heavy)) && (dia === AIR || (dia === WATER && heavy))) { this.swap(i, below + d); continue; }
         if (m === SNOW && warm && rnd() < .004) { if (rnd() < .35) this.set(i, WATER, 255); else mat[i] = AIR; }
       }
-    }
+    } }
     this.weatherEarth();
     if (this.tick % 5 === 0) this.findGround();
     if (this.tick % 10 === 0) { const s = this.scent; for (let i = 0; i < s.length; i++) if (s[i]) s[i] = s[i] < .02 ? 0 : s[i] * .992; }
@@ -141,10 +144,11 @@ export class World {
   // Slow change, on a random scatter of grains each tick: soaking, drying, and loose heaps settling firm.
   weatherEarth() {
     const { mat, moist, plan } = this, dry = (this.sky === 'sun' ? 7 : [2, 4, 2, 0][this.season]) * this.sun;
-    for (let k = 0; k < 2600; k++) {
-      const i = W + ((rnd() * (W * (H - 2))) | 0), m = mat[i];
+    for (let k = 0; k < 3000; k++) { // most of it near the surface, where the weather is felt
+      const i = W + ((rnd() * (W * (k < 2500 ? 346 : H - 2))) | 0), m = mat[i];
       if (m === SEED && !plan[i] && rnd() < .012) { mat[i] = AIR; continue; }
       if (m === SUGAR && moist[i + W] > 200 && !plan[i] && rnd() < .05) { mat[i] = AIR; continue; }
+      if (m === GRAVEL && SOLID[mat[i + W]]) this.held[i] = 1;
       if (!EARTH[m]) continue;
       const w = moist[i], j = rnd() < .6 ? i + W : i + (rnd() < .5 ? 1 : -1);
       if (EARTH[mat[j]]) {

@@ -42,14 +42,14 @@ export function settle(a, w, dt, life, t, wind, big = false) {
   for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (SOLID[w.mat[(a.y + y) * W + a.x + x]]) { gx -= x; gy -= y; }
   const l = Math.hypot(gx, gy), i = a.y * W + a.x, v = w.veg[i], p = v && l < 1 ? life.plants[v - 1] : null;
   const ux = l > 1 ? gx / l : 0, uy = l > 1 ? gy / l : 0; a.ux += (ux - a.ux) * k * .6; a.uy += (uy - a.uy) * k * .6;
-  const lift = big ? 1 : -.1, tx = a.x + .5 + a.ux * lift + (p ? sway(p, p.y - a.y, t, wind) : 0), ty = a.y + .5 + a.uy * lift, dx = tx - a.rx, dy = ty - a.ry; a.rx += dx * k; a.ry += dy * k;
+  const lift = big ? .6 : -.15, tx = a.x + .5 + a.ux * lift + (p ? sway(p, p.y - a.y, t, wind) : 0), ty = a.y + .5 + a.uy * lift, dx = tx - a.rx, dy = ty - a.ry; a.rx += dx * k; a.ry += dy * k;
   const d = Math.hypot(dx, dy); a.step += Math.min(d, 1.5) * k * 1.5;
   let to = d > .35 ? Math.atan2(dy, dx) : null;
   if (l > 1 && (to === null || big)) { const h = to ?? a.a, s = Math.cos(h) * -uy + Math.sin(h) * ux < 0 ? -1 : 1; to = Math.atan2(ux * s, -uy * s); } // at rest, lie along the surface
   if (to !== null) { let e = to - a.a; e = Math.atan2(Math.sin(e), Math.cos(e)); a.a += e * k * .55; }
 }
 export function ant(c, a, t, light, queen) {
-  const s = (a.size || 1) * (queen ? 1.6 : .8), up = Math.hypot(a.ux, a.uy), fx = Math.cos(a.a), fy = Math.sin(a.a), side = Math.sign(fx * a.uy - fy * a.ux) || 1, flat = 1 - Math.min(1, up * 1.4);
+  const s = (a.size || 1) * (queen ? 1.08 : .52), up = Math.hypot(a.ux, a.uy), fx = Math.cos(a.a), fy = Math.sin(a.a), side = Math.sign(fx * a.uy - fy * a.ux) || 1, flat = 1 - Math.min(1, up * 1.4);
   c.save(); c.translate(a.rx, a.ry); c.rotate(a.a); c.scale(s, s * (flat < .5 ? side : 1)); // +y is away from the ground in side view
   const dark = rgb(queen ? [96, 34, 20] : [58, 24, 17], mix(.7, 1, light)), mid = rgb(queen ? [150, 62, 34] : [112, 46, 28], mix(.7, 1, light));
   c.lineCap = c.lineJoin = 'round'; c.strokeStyle = dark; c.lineWidth = .3;
@@ -64,15 +64,15 @@ export function ant(c, a, t, light, queen) {
   c.fillStyle = dark; const g = queen ? 2.1 : 1.25; oval(-.9 - g, .12, g, queen ? 1.05 : .85, -.08); oval(-.72, 0, .28, .28); oval(.12, .05, .85, .42); oval(1.45 + work, .1, .66, .56);
   c.fillStyle = mid; oval(-.7 - g, .42, g * .55, .24, -.08); oval(.2, .22, .45, .13); oval(1.5 + work, .32, .3, .15);
   c.strokeStyle = dark; c.lineWidth = .24; c.beginPath(); c.moveTo(1.95 + work, .15); c.lineTo(2.45 + work, -.05); c.stroke();
-  if (a.load) { c.fillStyle = LOAD[a.load]; oval(2.65, 0, a.extra ? .95 : .72, .66); c.fillStyle = 'rgba(255,255,255,.3)'; oval(2.5, .25, .25, .18); }
+  if (a.load) { c.fillStyle = LOAD[a.load]; oval(2.85, 0, a.extra ? 1.3 : 1, .9); c.fillStyle = 'rgba(255,255,255,.3)'; oval(2.7, .35, .35, .25); }
   if (a.held) grub(c, 2.8, 0, a.held.age);
   c.restore();
 }
-function grub(c, x, y, age) {
-  const o = (a, b, r) => { c.beginPath(); c.ellipse(x, y, a, b, r, 0, TAU); c.fill(); };
+function grub(c, x, y, age, size = 1) {
+  const o = (a, b, r) => { c.beginPath(); c.ellipse(x, y, a * size, b * size, r, 0, TAU); c.fill(); };
   if (age < 18) { c.fillStyle = '#fffaf0'; o(.7, .45, .4); } else if (age < 50) { const s = .7 + (age - 18) / 50; c.fillStyle = '#d8c3a0'; o(1.25 * s, .72 * s, -.2); c.fillStyle = '#fff3dc'; o(1.1 * s, .56 * s, -.2); } else { c.fillStyle = '#c99e66'; o(1.6, .82, .1); c.fillStyle = '#eccd97'; o(1.35, .56, .1); }
 }
-export function brood(c, colony) { for (const b of colony.brood) if (!b.held) { b.ry = b.ry === undefined ? b.y : b.ry + (b.y - b.ry) * .3; grub(c, b.x + .5, b.ry + .5, b.age); } }
+export function brood(c, colony) { for (const b of colony.brood) if (!b.held) { b.ry = b.ry === undefined ? b.y : b.ry + (b.y - b.ry) * .3; grub(c, b.x + .5, b.ry + .6, b.age, .66); } }
 
 export function scents(c, w, view) {
   for (let y = Math.max(0, view.y | 0); y < view.y + view.h; y++) for (let x = Math.max(0, view.x | 0); x < Math.min(W, view.x + view.w); x++) { const s = w.scent[y * W + x]; if (s > .04) { c.fillStyle = `rgba(255,120,190,${Math.min(.75, s)})`; c.fillRect(x + .2, y + .2, .6, .6); } }

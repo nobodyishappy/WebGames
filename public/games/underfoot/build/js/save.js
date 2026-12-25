@@ -13,23 +13,27 @@ function findDoor(col) {
   const { plan, ground } = col.w, i = plan.findIndex((p) => p === 1); col.doors = []; col.land = [...ground]; if (i < 0) return;
   const y = (i / W) | 0; let x = i % W, n = 0; while (plan[y * W + x + n] === 1) n++; col.addDoor(x + (n >> 1), y + 2);
 }
+// Worlds from when the ground was shallower: old rooms stay as they are, and shafts that had reached the bottom can go on down.
+const SHALLOW = 360;
+function settleIn(col) { for (const r of col.rooms) if (!r.gap) r.full = true; for (const s of col.shafts) { s.done = false; s.bends ||= [{ x: s.x, y: s.y, level: s.level }]; } }
 let busy = false;
 export async function save({ w, life, col }) {
   if (busy || typeof CompressionStream === 'undefined') return; busy = true;
   try {
     const n = W * H, all = new Uint8Array(n * 5); GRIDS.forEach((g, k) => all.set(w[g], n * k)); for (let i = n; i < n * 3; i++) all[i] &= 0xf0; // shades need not be exact
-    const { ants, rooms, queen, nextId, hunger, shafts, sites, spent, doors, land, moved, noQueen, settled } = col, brood = col.brood.map((b) => ({ ...b, held: false }));
-    const head = { v: 3, seed: w.seed, time: w.time, sky: w.sky, plants: life.plants, col: { rooms, queen, nextId, hunger, shafts, sites, spent, doors, land, moved, noQueen, settled, brood, ants: ants.map((a) => ({ ...a, held: null, job: a.load ? a.job : 'idle' })) } };
+    const { ants, rooms, queen, nextId, hunger, shafts, sites, spent, tamped, most, doors, land, moved, noQueen, settled } = col, brood = col.brood.map((b) => ({ ...b, held: false }));
+    const head = { v: 4, seed: w.seed, time: w.time, sky: w.sky, plants: life.plants, col: { rooms, queen, nextId, hunger, shafts, sites, spent, tamped, most, doors, land, moved, noQueen, settled, brood, ants: ants.map((a) => ({ ...a, held: null, job: a.load ? a.job : 'idle' })) } };
     const z = await pump(all, new CompressionStream('deflate-raw')); let s = ''; for (let i = 0; i < z.length; i += 8192) s += String.fromCharCode(...z.subarray(i, i + 8192));
     localStorage.setItem(KEY, JSON.stringify({ head, grid: btoa(s) }));
   } catch { /* storage full or blocked: the world just isn't kept */ } finally { busy = false; }
 }
 export async function load() {
   try {
-    const { head, grid } = JSON.parse(localStorage.getItem(KEY)); if (head.v !== 2 && head.v !== 3) return null;
-    const all = await pump(Uint8Array.from(atob(grid), (c) => c.charCodeAt(0)), new DecompressionStream('deflate-raw')), n = W * H; if (all.length !== n * (head.v + 2)) return null;
-    const w = new World(head.seed); w.time = head.time; w.sky = head.sky; GRIDS.forEach((g, k) => { if (all.length > n * k) w[g].set(all.subarray(n * k, n * (k + 1))); else w[g].fill(1); }); w.findGround();
+    const { head, grid } = JSON.parse(localStorage.getItem(KEY)); if (!(head.v >= 2 && head.v <= 4)) return null;
+    const all = await pump(Uint8Array.from(atob(grid), (c) => c.charCodeAt(0)), new DecompressionStream('deflate-raw')), n = head.v < 4 ? W * SHALLOW : W * H; if (all.length !== n * (head.v === 2 ? 4 : 5)) return null;
+    const w = new World(head.seed), keep = head.v < 4 ? n - 20 * W : n; if (head.v < 4) w.generate(SHALLOW - 20); // a shallow world is laid on top of deeper ground, in place of its bedrock
+    w.time = head.time; w.sky = head.sky; GRIDS.forEach((g, k) => { if (all.length > n * k) w[g].set(all.subarray(n * k, n * k + keep)); else w[g].fill(1); }); w.findGround();
     const life = new Life(w); life.plants = head.plants; life.stamp();
-    const col = new Colony(w, life); Object.assign(col, head.col); if (head.v === 2) modernise(col); if (!head.col.doors) findDoor(col); for (const k in col.f) col.sense(k); col.manage(); return { w, life, col };
+    const col = new Colony(w, life); Object.assign(col, head.col); if (head.v === 2) modernise(col); if (!head.col.doors) findDoor(col); if (head.v < 4) settleIn(col); for (const k in col.f) col.sense(k); col.manage(); return { w, life, col };
   } catch { return null; }
 }

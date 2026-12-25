@@ -92,7 +92,7 @@ function tell(text) { $('news').textContent = text; $('news').classList.add('on'
 
 // ---------- the world turning ----------
 const state = () => ({ w: world, life, col });
-function enter(s) { world = s.w; life = s.life; col = s.col; chosen = null; showSky(); const q = col.queen || col.rooms[0]; lookAt(q.x, world.ground[q.x] + 24, clamp(size.w / 235, 3.6, 8)); Object.assign(cam, goal); }
+function enter(s) { world = s.w; life = s.life; col = s.col; chosen = null; showSky(); const q = col.queen || col.rooms[0]; lookAt(q.x, world.ground[q.x] + 34, clamp(size.w / 215, 3.8, 9)); Object.assign(cam, goal); }
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; t += dt;
   for (const h of hands.values()) if (!h.pan && hands.size === 1 && FOOD[pref.tool]) feed(h, dt);
@@ -115,7 +115,7 @@ function paint(dt) {
   if (col.queen) { D.settle(col.queen, world, dt, life, t, wind, true); D.ant(c, col.queen, t, 1, true); }
   for (const a of col.ants) { D.settle(a, world, dt * Math.max(1, speed), life, t, wind); if (seen(a)) D.ant(c, a, t, bright(a), false); }
   D.rain(c, world, v, dt, wind);
-  if (chosen) { c.strokeStyle = '#fbf1df'; c.lineWidth = 1.6 / cam.z; c.beginPath(); c.arc(chosen.rx, chosen.ry, chosen === col.queen ? 9 : 5.5, 0, 7); c.stroke(); }
+  if (chosen) { c.strokeStyle = '#fbf1df'; c.lineWidth = 1.6 / cam.z; c.beginPath(); c.arc(chosen.rx, chosen.ry, chosen === col.queen ? 6 : 3.6, 0, 7); c.stroke(); }
   const h = [...hands.values()][0], p = h ? { x: h.sx, y: h.sy } : hover;
   if (p && FOOD[pref.tool] && !h?.pan) { // where it will fall
     const q = at(p.x, p.y), g = world.ground[clamp(q.x | 0, 0, W - 1)], y = Math.min(q.y, g - DROP - 2);
@@ -129,7 +129,7 @@ function hud(dt) {
   if (col.news.length && newsT <= 0) { tell(col.news.shift()); S.note(); } if (col.news.length > 3) col.news.splice(0, col.news.length - 3);
   if ((saveT -= dt) < 0) { saveT = 25; save(state()); }
   const tag = $('tag'); tag.hidden = !chosen;
-  if (chosen) { const q = chosen === col.queen, html = q ? '<b>The queen</b><small>' + (col.roomType(q ? chosen.y * W + chosen.x : 0) === 0 ? 'In her chamber' : 'Looking for her chamber') + '</small>' : `<b>Ant ${chosen.id}</b><small>${col.describe(chosen)}</small>`; if (html !== shown) tag.innerHTML = shown = html; tag.style.left = clamp((chosen.rx - cam.x) * cam.z, 100, size.w - 100) + 'px'; tag.style.top = Math.max(100, (chosen.ry - cam.y - (q ? 10 : 6.5)) * cam.z) + 'px'; }
+  if (chosen) { const q = chosen === col.queen, html = q ? '<b>The queen</b><small>' + (col.roomType(q ? chosen.y * W + chosen.x : 0) === 0 ? 'In her chamber' : 'Looking for her chamber') + '</small>' : `<b>Ant ${chosen.id}</b><small>${col.describe(chosen)}</small>`; if (html !== shown) tag.innerHTML = shown = html; tag.style.left = clamp((chosen.rx - cam.x) * cam.z, 100, size.w - 100) + 'px'; tag.style.top = Math.max(100, (chosen.ry - cam.y - (q ? 7 : 4.5)) * cam.z) + 'px'; }
   if ((hudT -= dt) > 0) return; hudT = .4;
   const sky = world.rain > .15 ? (world.cold ? ', snow' : world.rain > 1 ? ', storm' : ', rain') : world.sun < .15 ? ', night' : ''; $('when').textContent = `${SEASONS[world.season]}, year ${world.year}${sky}`;
   $('count').textContent = `${col.ants.length} ants, ${col.brood.length} young, ${col.store} food`;
