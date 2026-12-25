@@ -1,4 +1,4 @@
-// The earth itself: a grid of grains that fall, flow, soak and crumble. No DOM in here.
+// The earth itself: a grid of grains that fall, flow and soak. No DOM in here.
 export const W = 600, H = 360, DEEP = 60, SEEN = H - DEEP, TPS = 30; // the lowest DEEP rows are bedrock kept off screen
 export const M = { AIR: 0, SOIL: 1, LOOSE: 2, SAND: 3, CLAY: 4, STONE: 5, GRAVEL: 6, WATER: 7, SNOW: 8, SEED: 9, SUGAR: 10 };
 const { AIR, SOIL, LOOSE, SAND, CLAY, STONE, GRAVEL, WATER, SNOW, SEED, SUGAR } = M;
@@ -24,10 +24,10 @@ export class World {
     reseed(s); this.seed = s;
     const n = W * H;
     this.mat = new Uint8Array(n); this.moist = new Uint8Array(n); this.tone = new Uint8Array(n); this.plan = new Uint8Array(n);
+    this.held = new Uint8Array(n); // settled sand, braced by the grains around it. Only ants can move settled ground
     this.veg = new Uint16Array(n); this.scent = new Float32Array(n);
     this.ground = new Int16Array(W);
-    this.tick = 0; this.time = DAY * .3; this.rain = 0; this.rainGoal = 0; this.weatherT = 100; this.sky = null; // the player's weather: null (nature decides), 'sun', 'rain', 'storm' or 'snow'
-    this.mark = new Uint8Array(n); this.stack = new Int32Array(n);
+    this.tick = 0; this.time = DAY * .3; this.rain = 0; this.rainGoal = 0; this.weatherT = 100; this.clear = 0; this.sky = null; // the player's weather: null (nature decides), 'sun', 'rain', 'storm' or 'snow'
   }
   get season() { return ((this.time / SEASON) | 0) % 4; }
   get cold() { return this.sky ? this.sky === 'snow' : this.season === 3; }
@@ -49,7 +49,7 @@ export class World {
         if (rock > .79 - clamp((d - 60) / 900, 0, .1) && d > 9) m = STONE;
         if (y > H - 8 - noise(x / 9, 3) * 5) m = STONE;
         mat[i] = m; moist[i] = clamp(70 + d * .5, 0, 150);
-        tone[i] = clamp(128 + (noise(warp / 9, s) - .5) * 150 + (noise(x / 5, y / 4) - .5) * 40 - (d < 7 ? 60 - d * 8 : 0), 0, 255);
+        this.held[i] = 1; tone[i] = clamp(128 + (noise(warp / 9, s) - .5) * 150 + (noise(x / 5, y / 4) - .5) * 40 - (d < 7 ? 60 - d * 8 : 0), 0, 255);
       }
     }
     this.findGround();
@@ -58,10 +58,10 @@ export class World {
     for (let x = 0; x < W; x++) { let i = x, y = 0; while (y < H - 1 && !SOLID[this.mat[i]]) { y++; i += W; } this.ground[x] = y; }
   }
   swap(i, j) {
-    const { mat, moist, tone } = this;
+    const { mat, moist, tone, held } = this; held[i] = held[j] = 0;
     let t = mat[i]; mat[i] = mat[j]; mat[j] = t; t = moist[i]; moist[i] = moist[j]; moist[j] = t; t = tone[i]; tone[i] = tone[j]; tone[j] = t;
   }
-  set(i, m, wet = 90) { this.mat[i] = m; this.moist[i] = wet; this.tone[i] = 100 + rnd() * 60; }
+  set(i, m, wet = 90) { this.mat[i] = m; this.held[i] = 0; this.moist[i] = wet; this.tone[i] = 100 + rnd() * 60; }
 
   paint(cx, cy, r, m, density = 1) {
     let n = 0;
@@ -74,13 +74,14 @@ export class World {
   }
 
   step() {
-    const { mat, moist } = this, dt = 1 / TPS; this.tick++; this.time += dt;
+    const { mat, moist, held } = this, dt = 1 / TPS; this.tick++; this.time += dt;
     this.weather(dt);
     const right = this.tick & 1, warm = !this.cold;
     for (let y = H - 2; y >= 1; y--) for (let k = 0; k < W; k++) {
       const x = right ? k : W - 1 - k, i = y * W + x, m = mat[i];
-      if (m < 2 || m === CLAY || m === STONE) continue;
+      if (m < 2 || m === CLAY || m === STONE || (m === SAND && held[i])) continue;
       const below = i + W, b = mat[below];
+      if (held[i] && (m === SEED || m === SUGAR)) { if (b === AIR) { this.swap(i, below); held[below] = 1; } continue; } // stacked by ants: doesn't roll
       if (m === WATER) {
         if (b === AIR || b === SNOW) { this.swap(i, below); continue; }
         const s = rnd() < .5 ? 1 : -1; let moved = false;
@@ -96,8 +97,9 @@ export class World {
         }
         if (moved) continue;
         const r = rnd();
-        if (r < .02) {
-          const j = i + (r < .012 ? W : r < .016 ? 1 : -1), e = mat[j];
+        const soak = this.plan[i] ? .06 : .02; // nest walls are full of pores and drain well
+        if (r < soak) {
+          const j = i + (r < soak * .6 ? W : r < soak * .8 ? 1 : -1), e = mat[j];
           if (EARTH[e] && moist[j] < 215 && (e !== CLAY || rnd() < .06)) { moist[j] = Math.min(255, moist[j] + 70); if (rnd() < .3) mat[i] = AIR; }
         } else if (r > .9998 && mat[i - W] === AIR) mat[i] = AIR;
       } else {
@@ -115,17 +117,17 @@ export class World {
     this.weatherEarth();
     if (this.tick % 5 === 0) this.findGround();
     if (this.tick % 10 === 0) { const s = this.scent; for (let i = 0; i < s.length; i++) if (s[i]) s[i] = s[i] < .02 ? 0 : s[i] * .992; }
-    if (this.tick % 60 === 0) this.dropFloating();
   }
 
   weather(dt) {
     this.weatherT -= dt;
     if (this.weatherT <= 0) {
-      const chance = [.55, .28, .45, .5][this.season], wet = this.rainGoal === 0 && rnd() < chance;
+      const chance = [.38, .18, .32, .45][this.season], wet = this.rainGoal === 0 && rnd() < chance + this.clear * .05; // the longer it stays dry, the likelier rain gets
+      this.clear = wet ? 0 : this.clear + 1;
       this.rainGoal = wet ? .35 + rnd() * .65 : 0; this.weatherT = wet ? 10 + rnd() * 16 : 18 + rnd() * 40;
     }
     const goal = this.sky ? { sun: 0, rain: .55, storm: 1.5, snow: .8 }[this.sky] : this.rainGoal;
-    this.rain += (goal - this.rain) * dt * .5; if (this.rain < .01) this.rain = 0;
+    this.rain += (goal - this.rain) * dt * .5; if (!goal && this.rain < .01) this.rain = 0;
     const snow = this.cold;
     for (let n = this.rain * (snow ? 4 : 1.5); n > 0; n--) {
       if (n < 1 && rnd() > n) break;
@@ -136,7 +138,7 @@ export class World {
     if (!snow && this.rain) for (let k = 0; k < 12 * this.rain; k++) { const x = (rnd() * W) | 0, i = this.ground[x] * W + x; this.moist[i] = Math.min(255, this.moist[i] + 12); }
   }
 
-  // Slow change, on a random scatter of grains each tick: soaking, drying, settling, crumbling.
+  // Slow change, on a random scatter of grains each tick: soaking, drying, and loose heaps settling firm.
   weatherEarth() {
     const { mat, moist, plan } = this, dry = (this.sky === 'sun' ? 7 : [2, 4, 2, 0][this.season]) * this.sun;
     for (let k = 0; k < 2600; k++) {
@@ -150,25 +152,9 @@ export class World {
         if (give > 0) { const g = Math.min(give, w, 255 - moist[j]); moist[i] -= g; moist[j] += g; }
       }
       if (i > W * (H - 12)) moist[i] = Math.min(moist[i], 130);
-      const up = mat[i - W], dn = mat[i + W], open = up === AIR;
+      const dn = mat[i + W], open = mat[i - W] === AIR;
       if (open && this.ground[i % W] === ((i / W) | 0)) moist[i] = Math.max(8, moist[i] - dry);
-      if (m === LOOSE) { if (dn !== AIR && dn !== WATER && rnd() < .12 + w / 900) mat[i] = SOIL; continue; }
-      if (m !== SOIL || plan[i]) continue;
-      if (dn === AIR && !plan[i + W]) { if (rnd() < (w > 190 ? .3 : .012)) mat[i] = LOOSE; }
-      else if ((up === WATER || mat[i - 1] === WATER || mat[i + 1] === WATER) && !plan[i - W] && !plan[i - 1] && !plan[i + 1] && rnd() < .05) mat[i] = LOOSE;
+      if (SOLID[dn] && rnd() < .12 + w / 900) { if (m === LOOSE) mat[i] = SOIL; else if (m === SAND) this.held[i] = 1; }
     }
-  }
-  // Anything no longer joined to the ground below comes down.
-  dropFloating() {
-    const { mat, mark, stack } = this; let n = 0; mark.fill(0);
-    for (let x = 0; x < W; x++) { const i = (H - 1) * W + x; mark[i] = 1; stack[n++] = i; }
-    while (n) {
-      const i = stack[--n], x = i % W;
-      if (i >= W && !mark[i - W] && SOLID[mat[i - W]]) { mark[i - W] = 1; stack[n++] = i - W; }
-      if (x && !mark[i - 1] && SOLID[mat[i - 1]]) { mark[i - 1] = 1; stack[n++] = i - 1; }
-      if (x < W - 1 && !mark[i + 1] && SOLID[mat[i + 1]]) { mark[i + 1] = 1; stack[n++] = i + 1; }
-      if (i + W < mat.length && !mark[i + W] && SOLID[mat[i + W]]) { mark[i + W] = 1; stack[n++] = i + W; }
-    }
-    for (let i = 0; i < mat.length; i++) if (!mark[i]) { const m = mat[i]; if (m === STONE) mat[i] = GRAVEL; else if (m === SOIL || m === CLAY) mat[i] = LOOSE; }
   }
 }

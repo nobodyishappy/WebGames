@@ -66,8 +66,8 @@ export class View {
     g.uniform1i(this.u.grid, 0);
   }
   spreadLight(w) { // daylight leaks a little way into every opening
-    const L = this.light, { mat, ground } = w;
-    for (let x = 0; x < W; x++) { const g = ground[x]; for (let y = 0, i = x; y < H; y++, i += W) L[i] = y < g ? 255 : 0; }
+    const L = this.light, { mat, ground, plan } = w;
+    for (let x = 0; x < W; x++) { const g = ground[x]; for (let y = 0, i = x; y < H; y++, i += W) L[i] = y < g && !plan[i] ? 255 : 0; } // tunnels up through the hill are inside the nest
     for (let i = W; i < L.length - W; i++) if (!SOLID[mat[i]]) { const v = Math.max(L[i - 1], L[i - W], L[i - W - 1], L[i - W + 1]) - 13; if (v > L[i]) L[i] = v; }
     for (let i = L.length - W - 1; i > W; i--) if (!SOLID[mat[i]]) { const v = Math.max(L[i + 1], L[i + W], L[i + W + 1], L[i + W - 1]) - 13; if (v > L[i]) L[i] = v; }
   }

@@ -17,7 +17,7 @@ export class Life {
   }
   sprout(x, kind) {
     const w = this.w, y = w.ground[x], i = y * W + x, m = w.mat[i];
-    if (this.plants.length >= MAXP || (m !== M.SOIL && m !== M.LOOSE) || w.plan[i] || w.plan[i - W] || w.moist[i] < 40 || w.mat[i - W] === M.WATER) return null;
+    if (this.plants.length >= MAXP || (m !== M.SOIL && m !== M.LOOSE && m !== M.SAND) || w.plan[i] || w.plan[i - W] || w.moist[i] < 40 || w.mat[i - W] === M.WATER) return null;
     if (this.plants.some((p) => Math.abs(p.x - x) < 5)) return null;
     const r = rnd(); kind ||= r < .5 ? 'grass' : r < .7 ? 'clover' : r < .88 ? 'dandelion' : 'fern';
     const [a, b] = KINDS[kind].tall, full = a + rnd() * (b - a);
@@ -37,9 +37,10 @@ export class Life {
       p.age++;
       let y = p.y; // stay rooted as the surface builds up or washes away
       if (SOLID[w.mat[(y - 1) * W + p.x]]) y--; else if (!SOLID[w.mat[y * W + p.x]]) y++;
-      const below = w.mat[y * W + p.x], buried = SOLID[w.mat[(y - 3) * W + p.x]];
+      const below = w.mat[y * W + p.x], buried = SOLID[w.mat[(y - 3) * W + p.x]] || w.plan[(y - 1) * W + p.x]; // under the soil, or trampled in the nest's entrance
       p.y = y;
-      const i = Math.min(H - 6, y + 2) * W + p.x, wet = w.moist[i], drowned = w.mat[(y - 4) * W + p.x] === M.WATER;
+      const top = Math.min(H - 6, y + 2) * W + p.x, deep = Math.min(H - 6, y + 2 + Math.min(12, (p.h * .4) | 0)) * W + p.x; // the taller the plant, the deeper it can drink
+      const i = w.moist[deep] > w.moist[top] ? deep : top, wet = w.moist[i], drowned = w.mat[(y - 4) * W + p.x] === M.WATER;
       const happy = wet > 35 && !buried && !drowned && SOLID[below];
       p.hp += happy ? .03 : buried || !SOLID[below] ? -.12 : -.012;
       if (p.kind === 'mushroom') p.hp -= p.age > 70 || winter ? .1 : 0; else if (p.age > 420 + p.s % 500) p.hp -= .06;
@@ -50,10 +51,9 @@ export class Life {
         const x = Math.round(p.x + lean(p, p.h) + (rnd() - .5) * 8), j = Math.round(p.y - p.h) * W + x; if (x > 1 && x < W - 2 && j > W && w.mat[j] === M.AIR) w.set(j, M.SEED);
       }
     }
-    for (const p of this.plants) if (p.hp <= 0) { const i = (p.y - 1) * W + p.x; if (w.mat[i] === M.AIR && p.kind !== 'mushroom') w.set(i, M.LOOSE, 140); } // rots into the ground
     this.plants = this.plants.filter((p) => p.hp > 0);
     if (!winter) {
-      if (rnd() < (this.plants.length < 20 ? .6 : .16)) this.sprout((4 + rnd() * (W - 8)) | 0);
+      const thin = this.plants.length < 42; if (rnd() < (thin ? .5 : .16)) for (let k = thin ? 5 : 1; k > 0 && !this.sprout((4 + rnd() * (W - 8)) | 0); k--); // bare ground fills in quickly
       const x = (4 + rnd() * (W - 8)) | 0; if ((w.rain > .2 || w.season === 2) && w.moist[w.ground[x] * W + x] > 150 && rnd() < .3) this.sprout(x, 'mushroom');
     }
     this.stamp();
