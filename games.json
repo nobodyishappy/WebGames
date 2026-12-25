@@ -83,11 +83,11 @@
     "cover": "cover.jpg"
   },
   {
-    "id": "earshot",
-    "title": "Earshot",
-    "description": "The static rolled in and the land forgot how to make a sound. Set down bells, drums, tubas, horns and harps, reshape the ground within earshot, and bring everyone home.",
-    "controls": "Pick an instrument and click to play it there, R to turn it, Z to undo, Q and E to turn the view. Arrow keys and touch work too.",
-    "color": "#e2a63c",
+    "id": "second-nature",
+    "title": "Second Nature",
+    "description": "Turn a poisoned wasteland green again. Bring back the river, the meadows and the rain, find every animal a home, then pack up your machines and leave no trace.",
+    "controls": "Pick a machine and click to place it, drag to look around and scroll to zoom. R turns the mole, Z undoes, H opens the field guide. Touch works too.",
+    "color": "#8fbf4a",
     "exclude": [
       "test",
       "art",
@@ -95,7 +95,7 @@
       "cover.jpg",
       "package.json"
     ],
-    "source": "Earshot",
+    "source": "SecondNature",
     "cover": "cover.jpg"
   }
 ]

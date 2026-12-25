@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#efe4cc">
+<title>Second Nature</title>
+<meta name="description" content="Heal a poisoned land, bring its animals home, then pack up every machine and leave no trace.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23efe4cc'/%3E%3Cg stroke='%234f7f3b' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M16 29V15M16 15 7 9M16 15 11 5M16 15 16 3M16 15 21 5M16 15 25 9'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="loading">
+<canvas id="land" tabindex="-1" aria-label="The land"></canvas>
+<svg width="0" height="0" aria-hidden="true"><defs>
+  <symbol id="i-seed" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 19V11M12 11 4.5 7M12 11 7.5 3.5M12 11V2.5M12 11l4.5-7.500M12 11l7.5-4"/></g><ellipse cx="12" cy="20.2" rx="1.7" ry="2.7" fill="currentColor"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.500C9.5 4.5 6 4.2 3 5v13.500c3-.8 6.5-.5 9 1.5 2.5-2 6-2.3 9-1.500V5c-3-.8-6.5-.5-9 1.500zm0 0V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.3-5.200M17 3v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" fill="currentColor"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.500L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<main id="hud" hidden>
+  <section id="goals" class="paper" aria-label="Goals"></section>
+  <div id="purse" class="paper" title="Seeds"><svg><use href="#i-seed"/></svg><b id="seeds">0</b></div>
+  <div id="corner">
+    <div id="gauge" class="paper" title="How damp the air is"><svg><use href="#i-drop"/></svg><div class="tube"><i id="damp"></i><s id="m-mist"></s><s id="m-rain"></s></div><b id="dampn">0%</b></div>
+    <button id="b-guide" class="round" title="Field guide (H)" aria-label="Field guide"><svg><use href="#i-book"/></svg></button>
+    <button id="b-menu" class="round" title="Menu (Esc)" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
+  </div>
+  <aside id="note" class="paper" hidden><canvas width="96" height="96"></canvas><p></p><button aria-label="Hide this note"><svg><use href="#i-cross"/></svg></button></aside>
+  <div id="dock"><div id="tip" class="paper" hidden></div><nav id="tabs" role="tablist"></nav><div id="tray"></div></div>
+  <button id="b-leave" hidden>Call the dandelion</button>
+</main>
+<div id="tag" hidden><div></div><button id="b-place" aria-label="Place it here"><svg><use href="#i-check"/></svg></button><button id="b-turn" aria-label="Turn it"><svg><use href="#i-turn"/></svg></button></div>
+<div id="banner" aria-live="polite" hidden><small></small><h2></h2><p></p></div>
+<section id="title" class="screen"><img src="img/title.webp" alt="Second Nature" width="1041" height="462"><p class="lede">Heal the land. Bring everyone home. Leave no trace.</p><div id="cards"></div><footer><button id="t-guide" class="plain">Field guide</button><button id="t-options" class="plain">Sound and options</button></footer></section>
+<div id="wait"><p>Unpacking the seeds…</p><div><i></i></div></div>
+<dialog id="book"></dialog><dialog id="menu"></dialog><dialog id="report"></dialog>
+<div id="stay" hidden><button id="s-back" class="plain">Back</button><label>Time of day <input id="s-time" type="range" min="0" max="100" value="35"></label><button id="s-card" class="plain">Save a postcard</button></div>
+<noscript><p style="position:fixed;inset:0;background:#efe4cc;padding:3em">Second Nature needs JavaScript.</p></noscript>
+<script type="module" src="js/main.js" onerror="document.querySelector('#wait p').textContent='The connection dropped while loading. Please refresh the page.'"></script>
+</body>
+</html>
