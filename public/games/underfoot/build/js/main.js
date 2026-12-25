@@ -92,7 +92,7 @@ function tell(text) { $('news').textContent = text; $('news').classList.add('on'
 
 // ---------- the world turning ----------
 const state = () => ({ w: world, life, col });
-function enter(s) { world = s.w; life = s.life; col = s.col; chosen = null; showSky(); const q = col.queen || col.rooms[0]; lookAt(q.x, world.ground[q.x] + 34, clamp(size.w / 215, 3.8, 9)); Object.assign(cam, goal); }
+function enter(s) { world = s.w; life = s.life; col = s.col; chosen = null; showSky(); const q = col.queen || col.royal; lookAt(q.x, world.ground[q.x] + 34, clamp(size.w / 215, 3.8, 9)); Object.assign(cam, goal); }
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; t += dt;
   for (const h of hands.values()) if (!h.pan && hands.size === 1 && FOOD[pref.tool]) feed(h, dt);
