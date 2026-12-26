@@ -28,11 +28,11 @@ const cam = { yaw: Math.PI, pitch: .2, dist: 10, eye: [0, 20, 60], to: [0, 10, 0
 
 function drop(mesh) { if (!mesh) return; r.gl.deleteVertexArray(mesh.vao); r.gl.deleteBuffer(mesh.inst); r.meshes.splice(r.meshes.indexOf(mesh), 1); }
 function load(i, start) {
-  level = i; [landMesh, growth, lamps, ...ruins.map((k) => k.mesh)].forEach(drop); giant?.parts.forEach((p) => drop(p.mesh));
+  level = i; [landMesh, growth, lamps, ...ruins.map((k) => k.mesh)].forEach(drop); if (giant) for (const p of [...giant.parts, ...giant.props]) drop(p.mesh);
   const made = build(i); landMesh = r.mesh(made.land); growth = r.mesh(made.growth); growth.shadow = false; lamps = made.lamps.data.length ? r.mesh(made.lamps) : null; if (lamps) lamps.shadow = false;
   for (const k of ruins) { k.mesh = r.mesh(k.geo); k.geo = null; }
   giant = new KINDS[i](); if (start && !i) giant.pos = [0, 0, -96]; // under the hill, on its way out
-  giant.parts.forEach((p) => { p.mesh = r.mesh(p.geo()); });
+  for (const p of [...giant.parts, ...giant.props]) p.mesh = r.mesh(p.geo());
   player = new Player(event); player.reset([0, 0, start && !i ? -8 : 52]); bits = []; weather = 0; run = 0; slow = 0; fallen = 0; cam.yaw = Math.PI; cam.pitch = .02;
   giant.update(1 / 60, { p: player.p, on: false });
 }
@@ -204,7 +204,8 @@ function draw(dt) {
   r.draw(landMesh, trs(0, 0, 0));
   if (weather > .01) { r.draw(growth, trs(0, -1.7 * (1 - weather), 0)); if (lamps) r.draw(lamps, trs(0, 0, 0), undefined, 1, Math.min(.99, smooth(.25, .9, weather))); }
   for (const k of ruins) if (k.fall < 2.4) { const f = Math.max(0, k.fall / 2.4), q = f * f; r.draw(k.mesh, mul(trs(k.x, k.y - q * (k.h + 3), k.z, 0, k.yaw), trs(0, 0, 0, q * k.lean * .7, 0, q * .5 * Math.sign(k.lean)))); }
-  for (const p of giant.parts) r.draw(p.mesh, Math.abs(p.len - p.len0) > .01 ? mul(p.m, trs(0, 0, 0, 0, 0, 0, 1, 1, p.len / p.len0)) : p.m, undefined, 0, 1, giant.shake * .5);
+  for (const p of giant.props) r.draw(p.mesh, p.m, undefined, 0, 1, 0, 1);
+  for (const p of giant.parts) r.draw(p.mesh, Math.abs(p.len - p.len0) > .01 ? mul(p.m, trs(0, 0, 0, 0, 0, 0, 1, 1, p.len / p.len0)) : p.m, undefined, 0, 1, giant.shake * .5, 1);
   const calm = giant.free ? smooth(0, 2, giant.freeT) : 0, ec = pink.map((v, i) => v + ([1, .9, .55][i] - v) * calm), blink = Math.sin(giant.t * .7) > .985 ? .1 : 1;
   for (const e of giant.eyes) r.draw(M.eye, mul(giant.head.m, trs(e[0] * 1.13, e[1] * 1.02, e[2] + .1, 0, 0, 0, giant.eyeSize, giant.eyeSize * blink, giant.eyeSize)), ec, 1);
   for (const pin of giant.pins) if (!pin.out) {
@@ -221,7 +222,7 @@ function draw(dt) {
   }
   const q = still ? 0 : quake * .55 + (player.on ? giant.shake * .16 : 0), c = { ...cam, eye: add(cam.eye, [Math.sin(time * 61) * q, Math.sin(time * 73) * q, Math.sin(time * 47) * q]) };
   if (phase === 'play') { c.to = add(cam.to, [0, cam.loom * 1.9 + (1.4 - cam.rise) * 1.3, 0]); c.fov = cam.fov + cam.loom * .12; }
-  r.resize(1.5); r.render(c, env, time);
+  r.resize(1.5); r.render({ ...c, see: phase === 'play' && player.p }, env, time);
 }
 let shown = '';
 function hud() {

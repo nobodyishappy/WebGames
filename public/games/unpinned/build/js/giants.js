@@ -1,6 +1,7 @@
 // The giants. Each is a set of tapered capsules placed every frame; the same capsules are what
 // the player walks on, climbs and is pushed by.
 import { limb, Geo, isBare } from './geo.js';
+import { has } from './sculpt.js';
 import { clamp, lerp, damp, smooth, hash, trs, mul, point, turn, unturn, frame, add, sub, len, norm, dot, angleTo, TAU } from './math.js';
 import { ground } from './land.js';
 import { part, tower, plates, ledge } from './ruins.js';
@@ -24,7 +25,7 @@ class Part {
 }
 
 export class Giant {
-  parts = []; pins = []; shake = 0; shakeT = -1; nextShake = 9; t = 0; state = 'walk'; st = 0; cool = 4; pos = [0, 0, 0]; yaw = 0; events = []; low = 0; free = false; freeT = 0; crouch = 0; tire = .75; buck = 15;
+  parts = []; props = []; pins = []; shake = 0; shakeT = -1; nextShake = 9; t = 0; state = 'walk'; st = 0; cool = 4; pos = [0, 0, 0]; yaw = 0; events = []; low = 0; free = false; freeT = 0; crouch = 0; tire = .75; buck = 15;
   add(o) { const p = new Part(o); this.parts.push(p); return p; }
   /** Drive a pin into a part: how far along it (0-1), and the angle around it from its back. */
   pin(part, t, angle = 0) { const r = lerp(part.ra, part.rb, t); this.pins.push({ part, loc: [Math.sin(angle) * r, Math.cos(angle) * r, clamp(t, .001, .999)], n: [Math.sin(angle), Math.cos(angle), 0], k: 0, out: false }); }
@@ -65,8 +66,8 @@ export class Giant {
 
 /** A leg that keeps its foot planted until the body has moved on, then steps. */
 class Leg {
-  step = -1; held = null;
-  constructor(g, o) { Object.assign(this, o); this.g = g; this.foot = null; }
+  step = -1; held = null; tip = 0;
+  constructor(g, o) { Object.assign(this, o); this.g = g; this.foot = null; if (has(o.paw)) g.props.push(this.paw = { geo: () => new Geo().sculpt(o.paw, { ...o.skin, seed: 60 + g.props.length }), m: trs(0, 0, 0) }); }
   rest(lead = 0) {
     const g = this.g, c = Math.cos(g.yaw), s = Math.sin(g.yaw), [x, z] = this.stand;
     const p = [g.pos[0] + x * c + z * s + (g.vel?.[0] ?? 0) * lead, 0, g.pos[2] - x * s + z * c + (g.vel?.[2] ?? 0) * lead];
@@ -85,11 +86,14 @@ class Leg {
     const d = sub(this.foot, hip), l = Math.min(len(d), (this.l1 + this.l2) * .995), u = norm(d), a = (this.l1 ** 2 - this.l2 ** 2 + l * l) / (2 * l);
     const side = norm(add(pole, u, -dot(pole, u))), knee = add(add(hip, u, a), side, Math.sqrt(Math.max(0, this.l1 ** 2 - a * a)));
     this.upper.between(hip, knee, side); this.lower.between(knee, this.foot, side);
+    // the foot itself stays level, and only dips its toes on the way up
+    if (this.paw) { const up = this.foot[1] - ground(this.foot[0], this.foot[2]) - this.sole; this.tip = damp(this.tip, clamp(up / this.lift) * this.droop, 7, 1 / 60); this.turn = this.step >= 0 || this.held || this.turn === undefined ? this.g.yaw : this.turn; this.paw.m = trs(...this.foot, this.tip, this.turn, 0); }
   }
 }
 const eye = (g, x, y, z, r) => g.ball('#241a2c', [x, y, z], r, { rings: 4, sides: 6 });
 
 /** Four legs and half a street on its back. Slams a foot at you, then leaves it planted. */
+const SKIN = { thick: 11, blade: .46, turf: ['#94713a', '#8d6b37', '#9a763d'], tips: ['#d2a044', '#bb8a38', '#e0b257', '#a87a34'] };
 const B = 1.6; // how many times larger than it was drawn; its limbs, stride and stomp all follow
 export class Barrow extends Giant {
   static title = 'Old Barrow'; name = 'Old Barrow'; line = 'It used to bring the rain.'; pitch = 1; shakeLen = 2.1; shakeGap = 13; ring = null; ringMax = 34; tire = .33; dip = 0; buck = 9; pos = [0, 0, -24];
@@ -97,32 +101,33 @@ export class Barrow extends Giant {
   // short, dense, dusty moss: long blades would make it look like a small animal
   add(o) {
     const big = { ra: o.ra * B, rb: o.rb * B, len: o.len * B, bare: o.bare };
-    return super.add({ sides: 30, seg: 1.5, rough: .05, thick: 11, blade: .46, shade: .05, turf: ['#94713a', '#8d6b37', '#9a763d'], tips: ['#d2a044', '#bb8a38', '#e0b257', '#a87a34'], ...o, ...big, deco: (g) => { if (o.deco) g.stamp(part(o.deco), trs(0, 0, 0, 0, 0, 0, B)); if (o.bare) plates(g, big, ['#a09688', '#8d857c', '#a8917a', '#7d7a78'], o.seed); } });
+    return super.add({ sides: 30, seg: 1.5, rough: .05, shade: .05, ...SKIN, ...o, ...big, deco: (g) => { if (o.deco) g.stamp(part(o.deco), trs(0, 0, 0, 0, 0, 0, B)); }, kit: (g) => { if (o.kit) g.stamp(part(o.kit), trs(0, 0, 0, 0, 0, 0, B)); if (o.bare) plates(g, big, ['#a09688', '#8d857c', '#a8917a', '#7d7a78'], o.seed); } });
   }
   shelf(put) { const l = 4.4, seed = 80 + this.shelves.length, p = super.add({ ra: 1, rb: 1, len: l, moss: true, seed, shape: () => ledge(l, seed) }); p.put = put; this.shelves.push(p); }
   shelves = [];
   constructor() {
     super(); const stone = '#6d6a6c', dark = '#59565c';
-    this.torso = this.add({ ra: 7, rb: 7.6, len: 17, color: stone, moss: true, seed: 3, belly: .35, bare: [[.3, .7, .85, 1.75], [.3, .7, -1.75, -.85]], lean: -1, deco: (g) => {
+    this.torso = this.add({ id: 'barrow.torso', ra: 7, rb: 7.6, len: 17, color: stone, moss: true, seed: 3, belly: .35, bare: [[.3, .7, .85, 1.75], [.3, .7, -1.75, -.85]], lean: -1, kit: (g) => {
       for (let i = 0; i < 6; i++) { // the block it was lying under when it got up
         const x = (i % 2 ? 1 : -1) * (4.5 + hash(i, 5) * .7), z = .8 + i * 2.5, h = 2.2 + hash(i, 6) * 2.6;
         g.stamp(tower({ w: 2.7, d: 2.6, h, color: ['#a39a90', '#b08a70', '#8f8078'][i % 3], seed: i + 3, bay: 1.35, floor: 1.9, low: .35, sunk: 1.5 }), trs(x, Math.sqrt(49 - x * x) - .5, z, 0, hash(i, 7) * .6, -x * .06));
       }
+    }, deco: (g) => {
       for (let i = 0; i < 16; i++) { const a = (i % 2 ? 1 : -1) * (1.15 + hash(i, 1) * .5); g.ball(dark, [Math.sin(a) * 7, Math.cos(a) * 7, i * 1.05], [1.3, 1.6, 1.5], { rough: .4, seed: i, rings: 4, sides: 6 }); }
     } });
-    this.hump = this.add({ ra: 5.2, rb: 4.4, len: 6, color: stone, moss: true, seed: 5, lean: -1, bare: [[.55, 1.01, .75, 1.9], [.55, 1.01, -1.9, -.75]] });
-    this.neck = this.add({ ra: 4.6, rb: 3.4, len: 8, color: stone, moss: true, seed: 6, lean: -1 });
-    this.head = this.add({ ra: 3.4, rb: 2.7, len: 4.5, color: dark, moss: true, seed: 7, belly: -.35, lean: -1, deco: (g) => {
+    this.hump = this.add({ id: 'barrow.hump', ra: 5.2, rb: 4.4, len: 6, color: stone, moss: true, seed: 5, lean: -1, bare: [[.55, 1.01, .75, 1.9], [.55, 1.01, -1.9, -.75]] });
+    this.neck = this.add({ id: 'barrow.neck', ra: 4.6, rb: 3.4, len: 8, color: stone, moss: true, seed: 6, lean: -1 });
+    this.head = this.add({ id: 'barrow.head', ra: 3.4, rb: 2.7, len: 4.5, color: dark, moss: true, seed: 7, belly: -.35, lean: -1, deco: (g) => {
       for (const s of [1, -1]) {
         eye(g, s * 2.4, 1.1, 3.2, .85);
         g.lathe('#8a4a34', [[0, .7], [3, .6], [5.5, .5], [5.5, 0]], { at: [s * 2.5, .4, .6], rot: [.9, 0, -s * 1.15], sides: 4 });
       }
       g.ball('#4c4950', [0, -.6, 6.6], [1.9, 1.5, 1.2], { rough: .2, rings: 4, sides: 7 });
     } });
-    this.tail = this.add({ ra: 2.6, rb: .9, len: 8, color: stone, moss: true, seed: 8 });
+    this.tail = this.add({ id: 'barrow.tail', ra: 2.6, rb: .9, len: 8, color: stone, moss: true, seed: 8 });
     this.legs = [[6, 7.5], [-6, 7.5], [6, -7], [-6, -7]].map(([x, z], i) => new Leg(this, {
-      stand: [x * 1.15 * B, z * B], hip: [x, -1.5, z], sole: 1.6 * B, reach: 3.2 * B, time: 2.1, heavy: true, lift: 3.4 * B, l1: 8 * B, l2: 8 * B, hurt: 7, weight: 1,
-      upper: this.add({ ra: 4.1, rb: 3, len: 8, color: stone, moss: true, seed: 20 + i, bare: [[.56, .88, -.42, .42]] }), lower: this.add({ ra: 2.9, rb: 3.1, len: 8, color: dark, moss: true, seed: 30 + i, bare: [[.12, .4, -.45, .45]], deco: (g) => { for (let k = 0; k < 5; k++) g.ball('#efe3cf', [Math.sin(k - 2) * 2.7, Math.cos(k - 2) * 2.7, 9.4], [.8, .7, 1.2], { rings: 3, sides: 5 }); } }),
+      stand: [x * 1.15 * B, z * B], hip: [x, -1.5, z], sole: 1.6 * B, reach: 3.2 * B, time: 2.1, heavy: true, lift: 3.4 * B, paw: 'barrow.foot', droop: .45, skin: SKIN, l1: 8 * B, l2: 8 * B, hurt: 7, weight: 1,
+      upper: this.add({ id: 'barrow.upper', ra: 4.1, rb: 3, len: 8, color: stone, moss: true, seed: 20 + i, bare: [[.56, .88, -.42, .42]] }), lower: this.add({ id: i < 2 ? 'barrow.fore' : 'barrow.hind', ra: 2.9, rb: 3.1, len: 8, color: dark, moss: true, seed: 30 + i, bare: [[.12, .4, -.45, .45]], deco: (g) => { for (let k = 0; k < 5; k++) g.ball('#efe3cf', [Math.sin(k - 2) * 2.7, Math.cos(k - 2) * 2.7, 9.4], [.8, .7, 1.2], { rings: 3, sides: 5 }); } }),
     }));
     // somewhere to rest: one ledge on the outside of each thigh, and one above it on the flank
     [[6, 7.5], [-6, 7.5], [6, -7], [-6, -7]].forEach(([x], i) => {
@@ -174,18 +179,18 @@ export class Barrow extends Giant {
 /** Two bare stilts. Nothing to climb until its beak is stuck in the ground. */
 export class Stilt extends Giant {
   static title = 'The Long Stilt'; name = 'The Long Stilt'; line = 'It used to carry the wind.'; pitch = 1.7; shakeLen = 1.9; shakeGap = 9;
-  hint = 'Its legs are bare. Dodge the beak, then grab its head while it is stuck.'; eyes = [[1.75, .9, 1.6], [-1.75, .9, 1.6]]; eyeSize = .5; neckN = 7;
+  hint = 'Its legs are bare. Dodge the beak, then grab its head while it is stuck.'; eyes = [[1.9, .85, 1.7], [-1.9, .85, 1.7]]; eyeSize = .62; neckN = 7;
   constructor() {
     super(); const bone = '#c9bda8', dark = '#2f4a55', mid = '#3f6470';
-    this.torso = this.add({ ra: 4.6, rb: 5, len: 10, color: mid, moss: true, seed: 3, belly: .2, lean: -1 });
-    this.wings = [1, -1].map((s) => this.add({ ra: 3, rb: 1.3, len: 13, color: dark, seed: 9 + s, deco: (g) => { for (let i = 0; i < 6; i++) g.lathe(i % 2 ? '#a9a294' : '#a4513d', [[0, .1], [2, 1], [6 + i * .5, .7], [8 + i * .6, 0]], { at: [s * 1.2, -.5 - i * .1, 2 + i * 2], rot: [1.9 - i * .06, s * .2, 0], size: [1, 1, .3], sides: 5 }); } }));
-    this.tail = this.add({ ra: 3.4, rb: 1.5, len: 12, color: mid, moss: true, seed: 8, lean: -1, deco: (g) => { for (let i = -2; i <= 2; i++) g.lathe(i % 2 ? '#a9a294' : '#c08b3e', [[0, .3], [3, .9], [7, .8], [9.5, 0]], { at: [i * .6, 0, 12], rot: [1.5 + Math.abs(i) * .05, i * .25, 0], size: [1, 1, .25], sides: 5 }); } });
-    this.neck = Array.from({ length: this.neckN }, (_, i) => this.add({ ra: 2.7 - i * .14, rb: 2.56 - i * .14, len: 4, color: i % 2 ? dark : mid, moss: true, seed: 40 + i, thick: 1.8, lean: -1 }));
-    this.head = this.add({ ra: 2.5, rb: 2, len: 3, color: dark, moss: true, seed: 7, lean: -1, deco: (g) => { for (const s of [1, -1]) eye(g, s * 1.75, .8, 1.5, .75); for (let i = 0; i < 4; i++) g.lathe('#e8705f', [[0, .3], [2, .45], [4.6 - i * .5, 0]], { at: [0, 1.8, 1 - i], rot: [-.9 - i * .15, 0, 0], sides: 4 }); } });
-    this.beak = this.add({ ra: 1.5, rb: .35, len: 8.5, color: bone, seed: 11 });
+    this.torso = this.add({ id: 'stilt.torso', ra: 4.6, rb: 5, len: 10, color: mid, moss: true, seed: 3, belly: .2, lean: -1 });
+    this.wings = [1, -1].map((s) => this.add({ id: s > 0 ? 'stilt.wingL' : 'stilt.wingR', ra: 3, rb: 1.3, len: 13, color: dark, seed: 9 + s, deco: (g) => { for (let i = 0; i < 6; i++) g.lathe(i % 2 ? '#a9a294' : '#a4513d', [[0, .1], [2, 1], [6 + i * .5, .7], [8 + i * .6, 0]], { at: [s * 1.2, -.5 - i * .1, 2 + i * 2], rot: [1.9 - i * .06, s * .2, 0], size: [1, 1, .3], sides: 5 }); } }));
+    this.tail = this.add({ id: 'stilt.tail', ra: 3.4, rb: 1.5, len: 12, color: mid, moss: true, seed: 8, lean: -1, deco: (g) => { for (let i = -2; i <= 2; i++) g.lathe(i % 2 ? '#a9a294' : '#c08b3e', [[0, .3], [3, .9], [7, .8], [9.5, 0]], { at: [i * .6, 0, 12], rot: [1.5 + Math.abs(i) * .05, i * .25, 0], size: [1, 1, .25], sides: 5 }); } });
+    this.neck = Array.from({ length: this.neckN }, (_, i) => this.add({ id: `stilt.neck${i}`, ra: 2.7 - i * .14, rb: 2.56 - i * .14, len: 4, color: i % 2 ? dark : mid, moss: true, seed: 40 + i, thick: 1.8, lean: -1 }));
+    this.head = this.add({ id: 'stilt.head', ra: 2.5, rb: 2, len: 3, color: dark, moss: true, seed: 7, lean: -1, deco: (g) => { for (const s of [1, -1]) eye(g, s * 1.75, .8, 1.5, .75); for (let i = 0; i < 4; i++) g.lathe('#e8705f', [[0, .3], [2, .45], [4.6 - i * .5, 0]], { at: [0, 1.8, 1 - i], rot: [-.9 - i * .15, 0, 0], sides: 4 }); } });
+    this.beak = this.add({ id: 'stilt.beak', ra: 1.5, rb: .35, len: 8.5, color: bone, seed: 11 });
     this.legs = [1, -1].map((s, i) => new Leg(this, {
-      stand: [s * 4.6, 0], hip: [s * 3.8, -2.5, -.5], sole: 1, reach: 4.5, time: .85, lift: 5, l1: 13.5, l2: 14, hurt: 3.4, weight: .4,
-      upper: this.add({ ra: 2, rb: 1.05, len: 13.5, color: mid, seed: 20 + i }), lower: this.add({ ra: 1, rb: 1.15, len: 14, color: bone, seed: 30 + i, deco: (g) => { for (let k = 0; k < 6; k++) g.box(k % 2 ? '#a4513d' : '#6f4a3c', [0, 0, 1.4 + k * 2.2], [2.5, 2.5, .3], [0, 0, k * .4]); for (const a of [-.6, 0, .6]) g.lathe(bone, [[0, .7], [4, .25], [5, 0]], { at: [0, 0, 14.4], rot: [0, a + Math.PI, Math.PI / 2 + a], sides: 5 }); } }),
+      stand: [s * 4.6, 0], hip: [s * 3.8, -2.5, -.5], sole: 1, reach: 4.5, time: .85, lift: 5, paw: 'stilt.foot', droop: .9, l1: 13.5, l2: 14, hurt: 3.4, weight: .4,
+      upper: this.add({ id: 'stilt.upper', ra: 2, rb: 1.05, len: 13.5, color: mid, seed: 20 + i }), lower: this.add({ id: 'stilt.lower', ra: 1, rb: 1.15, len: 14, color: bone, seed: 30 + i, deco: (g) => { for (let k = 0; k < 6; k++) g.box(k % 2 ? '#a4513d' : '#6f4a3c', [0, 0, 1.4 + k * 2.2], [2.5, 2.5, .3], [0, 0, k * .4]); for (const a of [-.6, 0, .6]) g.lathe(bone, [[0, .7], [4, .25], [5, 0]], { at: [0, 0, 14.4], rot: [0, a + Math.PI, Math.PI / 2 + a], sides: 5 }); } }),
     }));
     this.headP = null;
     this.pin(this.tail, .85, 0); this.pin(this.torso, .55, 0); this.pin(this.head, .3, 0);
@@ -239,13 +244,13 @@ export class Tide extends Giant {
     this.pos = [50, 0, 0]; this.yaw = 0; this.trail = [];
     this.segs = Array.from({ length: this.N }, (_, i) => {
       const r = (k) => (k < 2 ? 2.9 : 3.5) * (1 - smooth(9, this.N, k) * .68), ring = i % 5 === 4;
-      return this.add({ ra: r(i), rb: r(i + 1), len: this.seg, color: ring ? pale : i % 2 ? deep : '#33497a', moss: !ring, seed: 50 + i, belly: .25, lean: 1, sides: 10, deco: (g) => {
+      return this.add({ id: `tide.seg${i}`, ra: r(i), rb: r(i + 1), len: this.seg, color: ring ? pale : i % 2 ? deep : '#33497a', moss: !ring, seed: 50 + i, belly: .25, lean: 1, sides: 10, deco: (g) => {
         if (ring) for (const s of [1, -1]) { const q = r(i); g.box('#b8a487', [s * q * .72, 0, 2.5], [q * .62, q * 1.1, 5.6]); g.box('#a4513d', [s * q * .73, -q * .3, 2.5], [q * .64, q * .22, 5.65]); for (let k = 0; k < 3; k++) g.box('#2b2a33', [s * q * .74, q * .18, .8 + k * 1.7], [q * .64, q * .42, 1.2]); }
         if (i % 5 === 2 && i < 18) for (const s of [1, -1]) g.lathe(i % 2 ? '#8d7bd0' : '#b48ae0', [[0, 1.5], [4, 1.1], [7.5, 0]], { at: [s * r(i) * .8, -.6, 2], rot: [.9, 0, -s * 1.75], size: [.22, 1, 1], sides: 5 });
         if (i === this.N - 1) for (const s of [1, -1]) g.lathe('#8d7bd0', [[0, .7], [5, 1.4], [9, 0]], { at: [0, 0, 4], rot: [Math.PI / 2, 0, -s * .5], size: [1, 1, .25], sides: 5 });
       } });
     });
-    this.head = this.add({ ra: 3.3, rb: 2.2, len: 5, color: '#24345a', moss: true, seed: 7, belly: -.3, lean: -1, deco: (g) => {
+    this.head = this.add({ id: 'tide.head', ra: 3.3, rb: 2.2, len: 5, color: '#24345a', moss: true, seed: 7, belly: -.3, lean: -1, deco: (g) => {
       for (const s of [1, -1]) { eye(g, s * 2.45, 1.4, 3, .85); g.lathe(pale, [[0, .6], [3, .4], [7, 0]], { at: [s * 1.7, -1, 5], rot: [2.2, 0, -s * .5], sides: 5 }); g.lathe('#b48ae0', [[0, .8], [3, 1], [6, 0]], { at: [s * 2.4, 1.2, .4], rot: [-.8, 0, -s * .9], size: [.3, 1, 1], sides: 5 }); }
     } });
     this.pin(this.segs[17], .5, 0); this.pin(this.segs[8], .5, 0); this.pin(this.head, .3, 0);

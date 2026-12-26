@@ -1,5 +1,6 @@
 // Model building. A vertex is position 3, normal 3, colour 3, sway 1 (how far wind moves it).
 import { hash, hex, norm, cross, trs, point, turn, sub, dot, TAU } from './math.js';
+import { has, each } from './sculpt.js';
 export const STRIDE = 10;
 
 const mid2 = (a, b) => a.map((v, i) => (v + b[i]) / 2);
@@ -43,6 +44,21 @@ export class Geo {
     const n = o.rings ?? 5, r = Array.from({ length: n + 1 }, (_, i) => [-Math.cos(i / n * Math.PI), i % n ? Math.sin(i / n * Math.PI) : 0]);
     return this.lathe(color, r, { ...o, at, size: s });
   }
+  /** A model sculpted in Blender. Its turf grows blades, `o` being the part it belongs to. */
+  sculpt(id, o = {}) {
+    const dense = (o.thick ?? 2.6) / (1 + ((o.ra ?? 0) + (o.rb ?? 0)) * .06), base = hex(o.turf?.[1] ?? '#a8641c'), tips = (o.tips ?? ['#f0b23a', '#e59a2c', '#ffcb58', '#d98a2e']).map(hex), k = o.blade ?? 1, sd = o.seed ?? 1;
+    each(id, (a, b, c, col, kind, i) => {
+      this.tri(a, b, c, col); if (!kind) return;
+      const u = sub(b, a), v = sub(c, a), x = cross(u, v), l = Math.hypot(...x), n = x.map((q) => q / (l || 1)), long = kind > 1, want = l / 2 * (long ? 2.4 : dense), many = Math.floor(want + hash(sd, i, 0));
+      for (let j = 0; j < many; j++) {
+        const h = (q) => hash(sd, i, j, q); let s = h(1), t = h(2); if (s + t > 1) { s = 1 - s; t = 1 - t; }
+        const p = a.map((q, m) => q + u[m] * s + v[m] * t - n[m] * .04), tip = tips[(h(3) * tips.length) | 0], dim = [base, tip].map((q) => q.map((w, m) => w * .72 + col[m] * .28));
+        if (long) this.tuft(p, n, norm([n[0] * .25 + h(4) * .3 - .15, -1, h(5) * .4 - .2]), 1.3 + h(6) * 1.5, .1 + h(7) * .12, dim[0].map((q) => q * .8), dim[1].map((q) => q * .8));
+        else this.tuft(p, n, norm([n[0] * .1 + h(4) - .5, -.25 + h(5) - .5, (o.lean ?? 1) + .1]), (.8 + h(6) * .8) * k, (.2 + h(7) * .16) * k, ...dim);
+      }
+    });
+    return this;
+  }
   /** One leaning blade of the shaggy, climbable moss, lit like the skin under it. */
   tuft(p, n, lean, size, wide, base, tip) {
     const side = norm(cross(n, lean)), end = [0, 1, 2].map((i) => p[i] + n[i] * size * .42 + lean[i] * size * .9);
@@ -55,6 +71,7 @@ export class Geo {
 export const isBare = (list, t, a) => list.some(([t0, t1, a0, a1]) => t > t0 && t < t1 && a > a0 && a < a1);
 /** The body of one capsule part: ra at the origin to rb at z = len, in its own frame (y is its back). */
 export function limb(o) {
+  if (has(o.id)) { const g = new Geo().sculpt(o.id, o); o.kit?.(g); return g; }
   const g = new Geo(), { ra, rb, len, seed } = o, col = rgb(o.color), sides = o.sides ?? 11, rings = [];
   for (const a of [0, .3, .62]) rings.push([-ra * Math.cos(a * Math.PI / 2), ra * Math.sin(a * Math.PI / 2)]);
   const n = Math.max(1, Math.round(len / (o.seg ?? 3))), bare = (z, x, y) => o.bare && isBare(o.bare, z / len, Math.atan2(x, y));
@@ -76,6 +93,6 @@ export function limb(o) {
       g.tuft(p, nn, lean, (.8 + hash(seed, i, 5) * .8) * k, (.2 + hash(seed, i, 6) * .16) * k, base, tips[(hash(seed, i, 7) * 4) | 0]);
     }
   }
-  o.deco?.(g);
+  o.deco?.(g); o.kit?.(g);
   return g;
 }

@@ -25,11 +25,15 @@ void main() {
 }`;
 const FS = HEAD + `
 in vec3 vWorld, vNor; in vec4 vCol, vSun; in vec4 vExt;
-uniform vec3 uEye, uSunDir, uSunCol, uSkyCol, uGroundCol, uFog; uniform vec2 uFogRange; uniform float uGhost;
+uniform vec3 uEye, uSunDir, uSunCol, uSkyCol, uGroundCol, uFog; uniform vec2 uFogRange; uniform float uGhost; uniform vec4 uSee;
 uniform highp sampler2DShadow uShadow;
 out vec4 o;
 void main() {
   if (uGhost > .5) { o = vec4(.98, .42, .36, 1.) * .75; return; }
+  if (uSee.w * vExt.z > 0.) {
+    vec3 a = uSee.xyz - uEye, q = vWorld - uEye; float l = length(a), t = dot(q, a) / l;
+    if (t < l - 1.3 && length(q - a / l * t) < uSee.w * (.35 + .65 * t / l) * (.8 + .4 * fract(sin(dot(floor(gl_FragCoord.xy / 2.), vec2(12.9898, 78.233))) * 43758.5))) discard;
+  }
   vec3 n = normalize(vNor), v = normalize(uEye - vWorld);
   float d = max(dot(n, uSunDir), 0.), lit = 0.;
   vec3 p = vSun.xyz * .5 + .5;
@@ -126,7 +130,7 @@ export class Renderer {
     return m;
   }
   /** Queue one copy of a mesh for this frame. */
-  draw(mesh, mat, tint = WHITE, glow = 0, alpha = 1, sway = 0, water = 0) {
+  draw(mesh, mat, tint = WHITE, glow = 0, alpha = 1, sway = 0, thin = 0) {
     const l = alpha < 1 ? mesh.clear : mesh.solid, at = l.n++ * INST;
     if (at + INST > l.data.length) {
       const bigger = new Float32Array(l.data.length * 2);
@@ -136,7 +140,7 @@ export class Renderer {
     const d = l.data;
     d.set(mat, at);
     d[at + 16] = tint[0]; d[at + 17] = tint[1]; d[at + 18] = tint[2]; d[at + 19] = glow;
-    d[at + 20] = alpha; d[at + 21] = sway; d[at + 22] = water;
+    d[at + 20] = alpha; d[at + 21] = sway; d[at + 22] = thin; // 1: opens up where it hides the climber
   }
   submit(kind, shadowOnly, ghost) {
     const gl = this.gl;
@@ -201,7 +205,7 @@ export class Renderer {
     gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSunDir, sd); gl.uniform3fv(u.uSunCol, env.sun);
     gl.uniform3fv(u.uSkyCol, env.sky); gl.uniform3fv(u.uGroundCol, env.ground); gl.uniform3fv(u.uFog, env.fog);
     gl.uniform2fv(u.uFogRange, env.fogRange);
-    gl.uniform1f(u.uGhost, 0);
+    gl.uniform1f(u.uGhost, 0); gl.uniform4f(u.uSee, ...(cam.see || [0, 0, 0]), cam.see ? 1.15 : 0);
     this.submit('solid');
     // where something hides the climber, show their outline through it
     gl.uniform1f(u.uGhost, 1);

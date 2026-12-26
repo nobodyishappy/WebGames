@@ -47,7 +47,8 @@
     "exclude": [
       "test",
       "README.md",
-      "cover.jpg"
+      "cover.jpg",
+      "blender"
     ],
     "source": "Unpinned",
     "cover": "cover.jpg"
