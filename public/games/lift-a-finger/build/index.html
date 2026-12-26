@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lift a Finger</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 14V4M5.5 3a1.6 1.6 0 1 1 2.500-1a1.600 1.600 0 1 1 2.500 1' fill='none' stroke='%231f1a24' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M8 14V4M5.5 3a1.6 1.6 0 1 1 2.500-1a1.600 1.600 0 1 1 2.500 1' fill='none' stroke='%23fac033' stroke-width='2.600' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script>
+// If a file fails to load (a brief server or connection problem), try again a few times.
+function loadFailed() {
+  let tries = 3;
+  try { tries = Number(sessionStorage.getItem("lift-a-finger.tries")) || 0; sessionStorage.setItem("lift-a-finger.tries", tries < 3 ? tries + 1 : 0); } catch {}
+  if (tries < 3) setTimeout(() => location.reload(), 600 * (tries + 1));
+  else document.body.innerHTML = '<p class="broken">Lift a Finger couldn\'t load. Check your connection.<br><button type="button" onclick="location.reload()">Try again</button></p>';
+}
+</script>
+<script type="module" src="js/main.js" onerror="loadFailed()"></script>
+</head>
+<body>
+<div id="app" class="title">
+  <h1 id="mast"><canvas id="logo" role="img" aria-label="Lift a Finger"></canvas></h1>
+  <header id="bar">
+    <button type="button" id="back">Chores</button>
+    <h2 id="name"></h2>
+    <span id="count" role="status"></span>
+    <button type="button" id="undo" title="Undo (Z)">Undo</button>
+    <button type="button" id="clear">Clear</button>
+    <button type="button" id="hint" title="Show where one part goes (H)">Hint</button>
+    <button type="button" id="wall" hidden>Room</button>
+    <button type="button" class="snd" aria-pressed="true">Sound</button>
+  </header>
+  <main id="view">
+    <canvas id="room" tabindex="0" aria-label="The room"></canvas>
+    <div id="tools" hidden><button type="button" id="turn" title="Turn round (R)">Turn</button><button type="button" id="bin" title="Put back (Delete)">Remove</button></div>
+    <p id="note" role="status" hidden></p>
+  </main>
+  <section id="intro">
+    <p class="lead">Mort will not get up. He will lift one finger, and it drops a marble.</p>
+    <p>Build the rest. The more pointless steps it takes to do a chore, the better he likes it.</p>
+    <p id="sideways">Turn your phone sideways for a bigger room.</p>
+    <button type="button" id="play" class="main"></button>
+    <div class="pair"><button type="button" id="all">All chores</button><button type="button" id="shed">Workshop</button></div>
+    <div class="pair"><button type="button" class="snd" aria-pressed="true">Sound</button><button type="button" id="mus" aria-pressed="true">Music</button></div>
+  </section>
+  <footer id="panel">
+    <div id="tray" role="toolbar" aria-label="Parts"></div>
+    <p id="info"></p>
+    <div id="keys"><button type="button" id="fast" hidden aria-pressed="false">Fast</button><button type="button" id="go" class="main">Go</button></div>
+  </footer>
+  <section id="strip" hidden>
+    <p id="story" aria-live="polite"></p>
+    <div id="after"><div id="score"></div><div class="pair"><button type="button" id="again">Change it</button><button type="button" id="save">Save picture</button><button type="button" id="next" class="main">Next chore</button></div></div>
+  </section>
+</div>
+<section id="list" hidden aria-label="Chores"></section>
+</body>
+</html>

@@ -98,5 +98,21 @@
     ],
     "source": "SecondNature",
     "cover": "cover.jpg"
+  },
+  {
+    "id": "lift-a-finger",
+    "title": "Lift a Finger",
+    "description": "Mort will not get out of his armchair, but he will lift one finger. Turn it into breakfast with ramps, boots, toasters and a cat, in as many pointless steps as you can.",
+    "controls": "Drag parts into the room, R to turn them, Space to start. H gives a hint, Z undoes. Touch works too.",
+    "color": "#4aa3d8",
+    "exclude": [
+      "test",
+      "art",
+      "README.md",
+      "cover.jpg",
+      "package.json"
+    ],
+    "source": "LiftAFinger",
+    "cover": "cover.jpg"
   }
 ]
