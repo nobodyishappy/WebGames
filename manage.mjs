@@ -100,7 +100,8 @@ function prepareBuild(dir) {
     console.warn('Warning: this Godot export uses threads, which most static hosts cannot run.\n  Turn off "Thread Support" in the Web export preset and export again.');
   for (const f of listFiles(dir)) {
     const mb = fs.statSync(f).size / 2 ** 20;
-    if (mb > 100) console.warn(`Warning: ${path.basename(f)} is ${mb.toFixed(0)} MB. GitHub refuses files over 100 MB.`);
+    const limit = mb > 100 ? 'GitHub refuses files over 100 MB' : mb > 25 ? 'Cloudflare refuses files over 25 MB' : '';
+    if (limit) console.warn(`Warning: ${path.basename(f)} is ${mb.toFixed(1)} MB. ${limit}.`);
   }
 }
 
