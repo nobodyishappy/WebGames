@@ -308,6 +308,7 @@ ${cases}
     </div>
   </div>
 </div>
+<script src="assets/saves.js"></script>
 <script src="assets/shelf.js"></script>`,
   }));
 
@@ -334,6 +335,7 @@ ${cases}
     </dl>
   </div>
 </main>
+<script src="../../assets/saves.js"></script>
 <script src="../../assets/player.js"></script>`,
     }));
   }

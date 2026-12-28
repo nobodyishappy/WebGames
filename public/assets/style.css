@@ -310,6 +310,15 @@ a.box:hover, a.box:focus-visible { translate: 0 -1.1rem; }
 @keyframes picture { 0%, 70% { opacity: 0; } 100% { opacity: 1; } }
 
 button { border: 0; border-radius: 8px; font: inherit; font-weight: 650; cursor: pointer; }
+
+/* asked when saves from the old address meet newer ones, see saves.js */
+.choice { max-width: min(30rem, 100vw - 2rem); padding: 1.5rem; border: 0; border-radius: 0.9rem; background: var(--shell); color: var(--shell-ink); }
+.choice::backdrop { background: rgb(8 7 6 / 0.75); }
+.choice h2 { margin: 0 0 0.6rem; font: 700 1.75rem/1.05 var(--display); font-stretch: condensed; text-wrap: balance; }
+.choice button { margin: 1.25rem 0.5rem 0 0; padding: 0.55rem 1.1rem; background: var(--shell-ink); color: var(--shell); }
+.choice button:hover { background: #000; }
+.choice :focus-visible { outline-color: var(--shell-ink); outline-offset: 2px; }
+
 .play {
   position: absolute;
   left: 50%;

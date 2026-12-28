@@ -50,7 +50,7 @@ function start() {
   if (matchMedia('(pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px)').matches) goFullscreen();
 }
 
-play.addEventListener('click', start);
+play.addEventListener('click', () => Promise.resolve(window.savesReady).then(start), { once: true }); // see saves.js
 if (location.hash === '#play') {
   // arrived by inserting the cartridge; drop the marker so reloads and shared links show Play
   history.replaceState(null, '', location.pathname + location.search);
