@@ -45,9 +45,9 @@ Don't edit the `index.html` files in `public/`; they are regenerated.
 
 ## Hosting
 
-The live site is on GitHub Pages. Pushing to the `main` branch publishes `public/` through
-`.github/workflows/pages.yml`. In the repository, Settings > Pages > Source must be set to
-**GitHub Actions** once.
+The site is at https://webgames.nobodys.workers.dev, on Cloudflare Workers. Pushing to the `main` branch
+publishes `public/` there, with the settings in `wrangler.jsonc` and no server code. Its `name` must
+match the project's name in the Cloudflare dashboard, or the build fails.
 
 After adding or updating a game:
 
@@ -60,29 +60,22 @@ git push
 `.gitignore` is an allowlist: game source folders kept here are not published.
 
 The site works from a domain root or a subfolder. Check the host's limit per file: Godot's
-`.wasm` is about 38 MB, which fits GitHub Pages (100 MB) but not Cloudflare (25 MB). `add` and
-`update` warn about files that are too big.
+`.wasm` is about 38 MB, which is over Cloudflare's 25 MB. `add` and `update` warn about files that
+are too big.
 
 Games share the site's address, and so its browser storage. Only add games you trust, and give
 each its own save key.
 
-### Moving to Cloudflare
+### The old address
 
-`wrangler.jsonc` has the settings for Cloudflare Workers, which serves `public/` with no server code.
-Nothing is published there until the repository is connected:
+The site used to be at https://nobodyishappy.github.io/WebGames/. `.github/workflows/pages.yml` now
+publishes `moved/` there, which takes visitors to the same page at the new address. Keep GitHub Pages
+on for as long as old links and saves matter.
 
-1. In the Cloudflare dashboard, go to Workers & Pages > Create application > GitHub and pick this
-   repository. Name it `webgames`, the same as in `wrangler.jsonc`, or the build fails.
-2. Leave the build command empty and the deploy command as `npx wrangler deploy`. From then on,
-   pushing to `main` publishes to both hosts.
-3. Open the new address and try the games.
+Browsers keep saves per address, so `moved/move.js` sends them along in the link and
+`public/assets/saves.js` takes them in, once per browser. If both addresses have progress in a game,
+the player chooses. Saves at the old address are never deleted. Both files list the games that were
+there before the move; new games don't need adding.
 
-To make it the main site:
-
-1. Set `url` in `site.json` to the new address, then run `node manage.mjs build`.
-2. If Plot Party's public rooms are running, add the new address to `ORIGINS` in
-   `PlotParty/server/wrangler.toml` and deploy that server again.
-3. Point the old address to the new one before turning GitHub Pages off, so shared links keep working.
-
-Browsers keep saves per address, so players start fresh at a new one. To use your own domain, add it
-before sending players over, so that happens only once.
+Moving again, such as to a domain of your own, needs the same steps from this address. Do it before
+many people play here.

@@ -9,4 +9,5 @@
 !/site.json
 !/wrangler.jsonc
 !/public/
+!/moved/
 *.new/
