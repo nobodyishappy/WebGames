@@ -114,5 +114,21 @@
     ],
     "source": "LiftAFinger",
     "cover": "cover.jpg"
+  },
+  {
+    "id": "from-scratch",
+    "title": "From Scratch",
+    "description": "Turn sofa change into a fortune, one scratch ticket at a time. Get better coins, more luck and a clockwork hen, and learn when to stop. Play money only.",
+    "controls": "Hold the mouse or a finger and rub. Space takes the money, 1 to 9 buy tickets.",
+    "color": "#e0263f",
+    "exclude": [
+      "test",
+      "art",
+      "README.md",
+      "cover.jpg",
+      "package.json"
+    ],
+    "source": "FromScratch",
+    "cover": "cover.jpg"
   }
 ]

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>From Scratch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3h14v3a2 2 0 0 0 0 4v3H1v-3a2 2 0 0 0 0-4z' fill='%23e0263f'/%3E%3Crect x='4' y='5' width='8' height='6' rx='1' fill='%23ffd42e'/%3E%3C/svg%3E">
+<link rel="preload" href="font/till.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+// If a file fails to load (a brief server or connection problem), try again a few times.
+function loadFailed() {
+  let tries = 3;
+  try { tries = Number(sessionStorage.getItem("from-scratch.tries")) || 0; sessionStorage.setItem("from-scratch.tries", tries < 3 ? tries + 1 : 0); } catch {}
+  if (tries < 3) setTimeout(() => location.reload(), 600 * (tries + 1));
+  else document.body.innerHTML = '<p class="broken">From Scratch couldn\'t load. Check your connection.<br><button type="button" onclick="location.reload()">Try again</button></p>';
+}
+</script>
+<script type="module" src="js/main.js" onerror="loadFailed()"></script>
+</head>
+<body class="title">
+<canvas id="table" aria-label="The table"></canvas>
+<p id="loading">Laying the table</p>
+<aside id="shop" aria-label="Shop">
+  <div id="till"><b id="cash" aria-live="off">$0</b><div id="goal"><i></i><span></span></div></div>
+  <nav role="tablist"><button type="button" role="tab" data-tab="tickets" aria-selected="true">Tickets</button><button type="button" role="tab" data-tab="gadgets" aria-selected="false">Gadgets</button><button type="button" role="tab" data-tab="kit" aria-selected="false">Kit</button></nav>
+  <div id="tickets" class="shelves"></div>
+  <div id="gadgets" class="shelves" hidden></div>
+</aside>
+<aside id="side" aria-label="Kit">
+  <div id="kit" class="shelves"></div>
+  <div id="extra"><button type="button" id="blow" hidden><i></i><span>Hair dryer</span></button><button type="button" id="stars" hidden></button><button type="button" id="golden" hidden></button></div>
+  <div id="menu"><button type="button" id="snd" aria-pressed="true">Sound</button><button type="button" id="mus" aria-pressed="true">Radio</button><button type="button" id="more" aria-label="Options">Options</button></div>
+</aside>
+<section id="odds" hidden aria-label="Odds"></section>
+<button type="button" id="take" hidden></button>
+<button type="button" id="how" hidden aria-label="Show the odds">Odds</button>
+<p id="note" role="status" hidden></p>
+<div id="toasts" role="status"></div>
+<div id="big" hidden></div>
+<div id="float"></div>
+<dialog id="dlg"></dialog>
+</body>
+</html>
