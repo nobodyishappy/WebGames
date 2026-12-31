@@ -130,5 +130,21 @@
     ],
     "source": "FromScratch",
     "cover": "cover.jpg"
+  },
+  {
+    "id": "foiled-again",
+    "title": "Foiled Again",
+    "description": "Rip open packs of tiny gods, then check your best pulls for scratches and crooked borders and call the grade before the sleeve comes off. Play money only.",
+    "controls": "Drag to tear packs and slide cards, click to turn one over. Space goes on. Touch works too.",
+    "color": "#ff4f93",
+    "exclude": [
+      "test",
+      "art",
+      "README.md",
+      "cover.jpg",
+      "package.json"
+    ],
+    "source": "FoiledAgain",
+    "cover": "cover.jpg"
   }
 ]

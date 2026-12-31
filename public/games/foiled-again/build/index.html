@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foiled Again</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2.5' y='.5' width='11' height='15' rx='1.5' fill='%23ff2f7d'/%3E%3Cellipse cx='8' cy='5' rx='3.3' ry='1.2' fill='none' stroke='%23ffe14a' stroke-width='1'/%3E%3Ccircle cx='6.5' cy='9' r='.8' fill='%23fff'/%3E%3Ccircle cx='9.5' cy='9' r='.8' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="font/halo.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+// If a file fails to load (a brief server or connection problem), try again a few times.
+function loadFailed() {
+  let tries = 3;
+  try { tries = Number(sessionStorage.getItem("foiled-again.tries")) || 0; sessionStorage.setItem("foiled-again.tries", tries < 3 ? tries + 1 : 0); } catch {}
+  if (tries < 3) setTimeout(() => location.reload(), 600 * (tries + 1));
+  else document.body.innerHTML = '<p class="broken">Foiled Again couldn\'t load. Check your connection.<br><button type="button" onclick="location.reload()">Try again</button></p>';
+}
+</script>
+<script type="module" src="js/main.js" onerror="loadFailed()"></script>
+</head>
+<body>
+<canvas id="view" aria-label="The desk"></canvas>
+<svg id="ruler" aria-hidden="true"></svg>
+<div id="tags"></div>
+<div id="loading"><b>Foiled Again</b><i><u></u></i></div>
+<header>
+  <div id="cash" aria-live="polite"><b>$0</b></div>
+  <div id="menu"><button type="button" id="snd" aria-pressed="true">Sound</button><button type="button" id="more">Options</button></div>
+</header>
+<h1 id="logo" aria-label="Foiled Again" hidden><canvas width="720" height="420"></canvas></h1>
+<p id="hint" role="status" hidden></p>
+<div id="caption" role="status" hidden></div>
+<aside id="slip" hidden aria-label="Card details"></aside>
+<div id="acts"></div>
+<nav id="nav" hidden></nav>
+<div id="toasts" role="status"></div>
+<dialog id="dlg"></dialog>
+</body>
+</html>

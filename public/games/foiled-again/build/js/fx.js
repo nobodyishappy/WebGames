@@ -1,0 +1,17 @@
+// Scraps of foil, sparkles and glints.
+const list = [], R = Math.random, TAU = Math.PI * 2; export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const add = o => { if (list.length < 1100) list.push({ vx: 0, vy: 0, vz: 0, rot: R() * TAU, spin: 0, g: 0, drag: 1, age: 0, life: 1, a: 1, flat: 1, kind: 0, r: 1, g_: 0, ...o }); };
+const hue = h => [0, .33, .67].map(k => .55 + .45 * Math.cos(TAU * (h + k)));
+/** Bits of wrapper from the tear. */
+export function scraps(x, y, z, n, col, dir = 0) { for (let i = 0; i < n; i++) add({ kind: 2, x: x + (R() - .5) * .04, y, z, vx: dir * R() * 1.2 + (R() - .5) * 1.1, vy: R() * 1.3 - .1, vz: R() * 1.6, size: .012 + R() * .026, c: R() < .45 ? [.92, .94, .98] : col, spin: (R() - .5) * 14, g: 5.5, drag: 2.2, life: 3.5 + R() * 2, flip: 6 + R() * 12 }); }
+export function sparkle(x, y, z, w, h, n, warm = false) { for (let i = 0; i < n; i++) add({ kind: 1, x: x + (R() - .5) * w, y: y + (R() - .5) * h, z: z + .05, size: .05 + R() * .16, c: warm ? [1.6, 1.25, .6] : hue(R()).map(v => v * 1.5), spin: (R() - .5) * 2, life: .35 + R() * .6, wait: R() * .5, twinkle: 1 }); }
+/** level 0 to 4, as in sfx.hit. */
+export function burst(x, y, z, level) {
+  const n = [26, 60, 90, 120, 190][level] * (calm ? .3 : 1); for (let i = 0; i < n; i++) { const a = R() * TAU, v = (1.2 + R() * 3.4) * (.7 + level * .16); add({ kind: R() < .5 ? 1 : 0, x, y, z: z - .1 + R() * .3, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: (R() - .3) * 1.5, size: .04 + R() * .12, c: level === 4 || R() < .4 ? [1.8, 1.3, .55] : hue(R()).map(q => q * 1.6), spin: (R() - .5) * 5, drag: 2.6, g: .8, life: .7 + R() * 1.1, twinkle: 1 }); }
+  if (level > 0) for (let i = 0; i < 30 * level * (calm ? .3 : 1); i++) add({ kind: 2, x: x + (R() - .5) * 3.4, y: y + 1.6 + R() * 1.4, z: z - .6 + R(), vx: (R() - .5) * .5, vy: -.4 - R() * .7, size: .03 + R() * .035, c: level === 4 ? [1, .74, .25] : hue(R()), spin: (R() - .5) * 6, g: .5, drag: .6, life: 3 + R() * 2, wait: R() * .8, flip: 5 + R() * 9 });
+  add({ kind: 0, x, y, z: z - .25, size: 2.6 + level * .9, c: [1.3, 1.1, .8], life: .5, grow: 1.4, a: .30 + level * .17 }); if (level) add({ kind: 3, x, y, z: z - .2, size: 1.2, c: [1.3, 1.2, 1], life: .5, grow: 5, a: .3 + level * .15 });
+}
+export const glint = (x, y, z, size = .5) => add({ kind: 1, x, y, z: z + .08, size, c: [1.8, 1.8, 1.9], life: .5, spin: 1.5, twinkle: 1 });
+export function tick(dt) { for (let i = list.length - 1; i >= 0; i--) { const p = list[i]; if (p.wait > 0) { p.wait -= dt; continue; } p.age += dt; if (p.age > p.life) { list.splice(i, 1); continue; } const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.vz = p.vz * k - (p.kind === 2 && p.g > 2 ? p.g * dt : 0); if (p.kind !== 2 || p.g <= 2) p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < .012 && p.kind === 2) { p.z = .012; p.vx = p.vy = p.vz = p.spin = 0; p.flip = 0; } p.rot += p.spin * dt; if (p.grow) p.size += p.grow * dt * p.size; } }
+export function shown() { const out = []; for (const p of list) { if (p.wait > 0) continue; const t = p.age / p.life, a = p.twinkle ? Math.sin(Math.min(1, t * 1.02) * Math.PI) ** .8 : p.kind === 2 ? Math.min(1, (1 - t) * 5) : (1 - t) ** 1.6, fl = p.flip ? Math.cos(p.age * p.flip) : 1; out.push({ x: p.x, y: p.y, z: p.z, size: p.size, kind: p.kind, r: p.c[0], g: p.c[1], b: p.c[2], a: a * p.a, rot: p.rot, flat: p.kind === 2 ? Math.max(.12, Math.abs(fl)) : 1, lit: p.kind === 2 ? .35 + Math.max(0, fl) * .9 : .5 }); } return out; }
+export const busy = () => list.length;
