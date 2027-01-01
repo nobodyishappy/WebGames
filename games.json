@@ -146,5 +146,21 @@
     ],
     "source": "FoiledAgain",
     "cover": "cover.jpg"
+  },
+  {
+    "id": "beast-dressed",
+    "title": "Beast Dressed",
+    "description": "Summon legends, get a custard. Put your small monsters on the road, keep the last street lamp lit, and dress them in what the gates leave behind. Some of it changes who they are: 42 forms to find.",
+    "controls": "Drag a monster onto the road, or click it and then a tile. Click one to rank it up, dress it or call it back. Space opens the gate. Touch works too.",
+    "color": "#ff4670",
+    "exclude": [
+      "test",
+      "art",
+      "README.md",
+      "cover.jpg",
+      "package.json"
+    ],
+    "source": "BeastDressed",
+    "cover": "cover.jpg"
   }
 ]

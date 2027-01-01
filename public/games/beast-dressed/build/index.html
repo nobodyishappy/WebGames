@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beast Dressed</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1l3.4 8H4.6z' fill='%23ff7a1f'/%3E%3Cpath d='M6.3 5h3.4l.8 2h-5z' fill='%23fff'/%3E%3Cellipse cx='8' cy='11.5' rx='6.5' ry='4' fill='%23ffd35c'/%3E%3Ccircle cx='5.8' cy='11.3' r='1' fill='%231a1426'/%3E%3Ccircle cx='10.2' cy='11.3' r='1' fill='%231a1426'/%3E%3C/svg%3E">
+<link rel="preload" href="font/fang.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+// If a file fails to load (a brief server or connection problem), try again a few times.
+function loadFailed() {
+  let tries = 3;
+  try { tries = Number(sessionStorage.getItem("beast-dressed.tries")) || 0; sessionStorage.setItem("beast-dressed.tries", tries < 3 ? tries + 1 : 0); } catch {}
+  if (tries < 3) setTimeout(() => location.reload(), 600 * (tries + 1));
+  else document.body.innerHTML = '<p class="broken">Beast Dressed couldn\'t load. Check your connection.<br><button type="button" onclick="location.reload()">Try again</button></p>';
+}
+</script>
+<script type="module" src="js/main.js" onerror="loadFailed()"></script>
+</head>
+<body>
+<canvas id="view" aria-label="The game"></canvas>
+<div id="marks" aria-hidden="true"></div>
+<div id="pins"></div>
+<main id="ui"></main>
+<div id="over"></div>
+<div id="toasts" role="status"></div>
+<div id="veil" aria-hidden="true"></div>
+<div id="turn"><b>Turn your phone sideways</b><span>The street is wider than it is tall.</span><button type="button">Play like this anyway</button></div>
+<div id="loading"><b>Beast Dressed</b><i><u></u></i></div>
+</body>
+</html>
