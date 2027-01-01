@@ -26,7 +26,7 @@ void main(){p=at.xy;h=at.z;side=int(k.x);vec2 s=slope(p);vec3 N=normalize(vec3(-
 vec4 W=M*vec4(q,1.);w=W.xyz;mat3 R=mat3(M);n=R*nn;tx=R*normalize(vec3(1.,0.,s.x));ty=R*normalize(vec3(0.,1.,s.y));gl_Position=VP*W;}`;
 
 export const CARD_FS = `in vec2 p;in vec3 w,n,tx,ty;in float h;flat in int side;
-uniform sampler2D bg,fg,face,map,back;uniform vec3 eye;uniform int look;uniform float sheen,depth,seed,flash,fade,pline,wet;uniform vec2 shift;uniform vec4 corn,edge,scr[3],smu[2];uniform float deep[3];uniform vec3 dent;out vec4 o;
+uniform sampler2D bg,fg,face,map,back,next;uniform vec3 eye;uniform int look,noink;uniform float sheen,depth,seed,flash,fade,pline,wet,rad,miscut,nofoil,bleed,blank,lit_;uniform vec2 shift,bshift,twice;uniform vec4 corn,edge,bcorn,bedge,scr[3],smu[2],crimp;uniform float deep[3];uniform vec3 dent,spot;out vec4 o;
 ${NOISE}${ROOM}
 vec3 bump(vec3 x){return max(1.-x*x,0.);}
 vec3 spectrum(float y){vec3 c=vec3(0.);for(int i=1;i<5;i++){float t=(y/float(i)-.38)/.34;c+=bump(vec3(4.*(t-.76),4.*(t-.5),4.*(t-.22)))/sqrt(float(i));}return c;}
@@ -38,30 +38,35 @@ float spark(vec2 q,float amount){vec2 i=floor(q),f=fract(q)-.5;vec2 r=hash2(i)-.
 vec3 cosmos(vec2 q){vec3 c=foil(noise(q*2.2)*5.+q.x*1.5,1.5)*.34;float sc=4.6;for(int L=0;L<3;L++){vec2 g=q*sc,i=floor(g);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 id=i+vec2(x,y),r=hash2(id+float(L)*31.);vec2 d=g-id-.15-r*.7;float R=.12+.3*r.y*r.x,k=hash(id+9.);float D=length(d);
  float star=pow(abs(d.x*d.y)*26.+.0001,.5);float m=k>.72?smoothstep(.34,.0,star)*smoothstep(.55,.0,D):smoothstep(R,R-.04,D)*(.45+.55*smoothstep(R*.4,R,D));c+=foil(r.x*6.28+atan(d.y,d.x)*.5*step(k,.4),1.2+r.y)*m*.95;}sc*=1.9;}return c;}
 vec3 halos(vec2 q){vec2 g=q*vec2(6.5,6.5);g.x+=.5*step(1.,mod(g.y,2.));vec2 i=floor(g),d=fract(g)-.5;float D=length(d),a=atan(d.y,d.x),r=hash(i);float m=smoothstep(.03,.0,abs(D-.40)-.035)+smoothstep(.03,.0,abs(D-.25)-.012);return foil(a+r*2.,1.55)*m*1.1+foil(r*6.28,1.4+r*.5)*(1.-min(m,1.))*.42;}
+vec3 golden(vec2 q){vec2 g=q*7.;g.x+=.5*step(1.,mod(g.y,2.));vec2 d=fract(g)-.5;float m=smoothstep(.03,.0,abs(length(d*vec2(1.,2.6)-vec2(0.,.72))-.24)-.03)+smoothstep(.07,.04,length(d-vec2(-.12,.0)))+smoothstep(.07,.04,length(d-vec2(.12,.0)))+smoothstep(.03,.0,abs(length(d-vec2(0.,-.10))-.14)-.02)*step(d.y,-.14);m=min(m,1.);
+ vec3 c=foil(q.y*1.7+q.x*.9,1.35)*(1.-m)*.75+foil(q.x*5.+q.y*2.,1.3)*m*1.4;float l=dot(c,vec3(.45));return l*vec3(1.55,.98,.26)+vec3(.34,.20,.03)*(.35+m*1.1);}
 vec3 beams(vec2 q){vec2 d=q-vec2(.5,.5);float a=atan(d.y,d.x)/6.2832+.5,D=length(d);float k=floor(a*44.),f=fract(a*44.),r=hash(vec2(k,2.));vec3 c=foil(a*6.28+r*1.3,1.3+r*.7)*(.35+.65*smoothstep(.0,.12,f)*smoothstep(1.,.86,f));c*=.75+.45*sin(D*26.-r*6.);return c*.85;}
 float tone(vec2 q,float a,float v,float f){vec2 r=vec2(cos(a),sin(a));vec2 g=vec2(dot(q,r),dot(q,vec2(-r.y,r.x)))*f*3.14159;float c=.5+.25*(cos(g.x*2.)+cos(g.y*2.));return smoothstep(1.-v-.12,1.-v+.12,c*.94+.03);}
 // four inks in tiny dots: only a loupe gets close enough to see them
 vec3 dots(vec3 c,vec2 q){float K=1.-max(c.r,max(c.g,c.b));vec3 m=(1.-c-K)/max(1.-K,.02);const float F=205.;vec3 i=mix(vec3(1),vec3(.02,.66,.92),tone(q,.26,m.r,F));i*=mix(vec3(1),vec3(.92,.08,.52),tone(q,1.31,m.g,F));i*=mix(vec3(1),vec3(1.,.9,.05),tone(q,0.,m.b,F));return i*mix(1.,.08,tone(q,.785,K,F));}
 float seg(vec2 a,vec2 b,vec2 q){vec2 d=b-a;float t=clamp(dot(q-a,d)/dot(d,d),0.,1.);return length(q-a-d*t);}
 void main(){vec3 V=normalize(eye-w),N=normalize(n);
- float ed=-box(p,vec2(.5,.7),.045),fw=fwidth(p.x)+fwidth(p.y);
+ float ed=-box(p,vec2(.5,.7),rad),fw=fwidth(p.x)+fwidth(p.y);
  if(side==2){float core=smoothstep(.3,.16,abs(h));vec3 c=mix(vec3(.86,.84,.80),vec3(.17,.18,.26),core)*(.9+.2*noise(p*300.));if(look==4)c=mix(c,vec3(.9,.62,.16),.7);o=vec4(c*(.45+.6*max(dot(N,normalize(vec3(-.4,.6,.7))),0.)),1.)*fade;return;}
  // wear: paper showing where ink has rubbed off
  vec2 q0=vec2(p.x+.5,.7-p.y);float nz=noise(p*85.+seed)*.6+noise(p*210.+seed)*.4,worn=0.;
  vec4 far=vec4(length(p-vec2(-.5,.7)),length(p-vec2(.5,.7)),length(p-vec2(.5,-.7)),length(p-vec2(-.5,-.7)));
- for(int i=0;i<4;i++){float c=corn[i];if(c>0.){float R=.05+.11*c;worn=max(worn,smoothstep(0.,.004+fw,(.0055+.024*c)*smoothstep(R,R*.25,far[i])-ed-(nz-.42)*(.008+.02*c)));}}
+ vec4 cn=side==1?max(corn,bcorn):corn,eg=side==1?max(edge,bedge):edge;
+ for(int i=0;i<4;i++){float c=cn[i];if(c>0.){float R=.05+.11*c;worn=max(worn,smoothstep(0.,.004+fw,(.0055+.024*c)*smoothstep(R,R*.25,far[i])-ed-(nz-.42)*(.008+.02*c)));}}
  vec4 ea=vec4(q0.x,q0.y,q0.x,q0.y),es=vec4(.7-p.y,.5-p.x,p.y+.7,p.x+.5);
- for(int i=0;i<4;i++){float c=edge[i];if(c>0.){float t=noise(vec2(ea[i]*26.+seed*3.,float(i)*7.)),u=noise(vec2(ea[i]*120.,seed));worn=max(worn,smoothstep(0.,.003+fw,(.004+.016*c)*smoothstep(.62-.3*c,.8,t*.75+u*.3)-es[i]-(nz-.45)*.007));}}
+ for(int i=0;i<4;i++){float c=eg[i];if(c>0.){float t=noise(vec2(ea[i]*26.+seed*3.,float(i)*7.)),u=noise(vec2(ea[i]*120.,seed));worn=max(worn,smoothstep(0.,.003+fw,(.004+.016*c)*smoothstep(.62-.3*c,.8,t*.75+u*.3)-es[i]-(nz-.45)*.007));}}
  vec3 paper=vec3(.90,.89,.86)*(.88+.2*noise(p*260.));
  vec3 T=normalize(tx),B=normalize(ty);if(side==1){T=-T;}vec3 L1=normalize(vec3(-.55,.62,.75)),L2=normalize(vec3(.8,.12,.6)),L3=normalize(lamp);
  // a dent bends the light
  float dl=0.;if(dent.z>0.){vec2 d=p-vec2(dent.x-.5,.7-dent.y*1.4);d*=side==1?vec2(1.):vec2(1.);float g=exp(-dot(d,d)/(dent.z*dent.z)*3.);vec2 s=d/dent.z*g*1.6*(side==1?-1.:1.);N=normalize(N+T*s.x+B*s.y);dl=dot(s,vec2(-.6,.7));}
+ // bitten by the machine that seals the packs
+ float bite=0.;if(crimp.x>0.){vec2 cq=p;float yy=(crimp.y>0.?.7-cq.y:cq.y+.7)-crimp.z-cq.x*crimp.w;bite=smoothstep(-.058,-.050,yy)*smoothstep(.058,.050,yy);float k=cos(cq.x*200.);N=normalize(N+T*k*.62*bite*(side==1?-1.:1.));worn=max(worn,bite*smoothstep(.80,.97,sin(cq.x*200.)*.9+nz*.32)*.75);}
  vec3 R=reflect(-V,N);float nv=max(dot(N,V),0.),fr=.045+.95*pow(1.-nv,5.);
  float day=.70+.30*max(dot(N,L1),0.)+.10*max(dot(N,L2),0.);day=day*mix(.55,1.,mood)+.42*(1.-mood)*max(dot(N,L3),0.)+.05;
  #define TAN(L) vec2(dot(L+V,T),dot(L+V,B))
  H1=TAN(L1);H2=TAN(L2);H3=TAN(L3);
  vec3 c;float gloss=1.,shine=0.;vec3 rb=vec3(0.);
- if(side==1){vec2 u=vec2(.5-p.x,.5-p.y/1.4);u+=vec2(shift.x,-shift.y/1.4)*.4;c=lin(texture(back,u).rgb);c=mix(c,paper,worn);}
+ if(side==1){vec2 u=vec2(.5-p.x,.5-p.y/1.4)+vec2(bshift.x,-bshift.y/1.4);if(miscut>.5){vec2 g=vec2(.03,.0214);vec2 v=mod(u+g*.5,1.+g)-g*.5;vec2 a=abs(v-.5)-.5;c=lin(texture(back,clamp(v,0.,1.)).rgb);if(max(a.x,a.y)>0.)c=vec3(.88,.87,.84);}else c=lin(texture(back,u).rgb);if(blank>.5)c=paper*1.02;c=mix(c,paper,worn);}
  else{
   vec2 u=vec2(p.x+.5,.5-p.y/1.4)-vec2(shift.x,shift.y/1.4);vec3 vt=vec3(dot(V,T),dot(V,B),max(dot(V,N),.35));vec2 par=vec2(vt.x,-vt.y/1.4)/vt.z*depth;
   vec4 F=texture(face,u),K=texture(map,u);vec2 ub=u-par*.05,uf=u+par*.016;vec3 art=texture(bg,(ub-.5)*mix(1.,.94,depth)+.5).rgb;vec4 G=texture(fg,uf);
@@ -74,6 +79,10 @@ void main(){vec3 V=normalize(eye-w),N=normalize(n);
   else{g=g*(1.-G.a)+G.rgb;g=g*(1.-F.a)+F.rgb;}
   float up=pop?G.a*cut:0.;
   float px=fwidth(u.x)*205.;float ht=smoothstep(.5,.22,px);if(ht>.01&&look!=4)g=mix(g,mix(g,dots(g,vec2(u.x,u.y*1.4)),.8),ht);
+  // printed twice: a second, paler picture on top
+  if(twice.x!=0.){vec2 ud=u-vec2(twice.x,twice.y/1.4);vec4 F2=texture(face,ud),G2=texture(fg,ud);vec3 t2=texture(bg,ud).rgb;t2=t2*(1.-G2.a)+G2.rgb;t2=t2*(1.-F2.a)+F2.rgb;g*=mix(vec3(1.),t2,.58);}
+  // one of the inks ran out
+  if(noink>0){float w1=max(g.r,max(g.g,g.b));if(noink==1)g.r=w1;else if(noink==2)g.g=w1;else g.b=w1;}
   c=lin(g);vec2 qh=vec2(u.x,1.4-u.y*1.4);
   if(look==1){rb=cosmos(qh)*bgm;shine=bgm;}
   else if(look==2){float m=max(bgm,K.r*(1.-up)*.8);rb=beams(qh)*m+spark(qh*95.,.5)*m*1.2;shine=m*.9;}
@@ -81,8 +90,16 @@ void main(){vec3 V=normalize(eye-w),N=normalize(n);
   else if(look==4){float l=dot(g,vec3(.35,.5,.15));vec2 e=vec2(1.4/750.,0.);vec2 gu=u;float a0=dot(texture(bg,gu).rgb,vec3(.33))*(1.-texture(fg,gu).a)+dot(texture(fg,gu).rgb,vec3(.33)),ax=dot(texture(bg,gu+e).rgb,vec3(.33))*(1.-texture(fg,gu+e).a)+dot(texture(fg,gu+e).rgb,vec3(.33)),ay=dot(texture(bg,gu+e.yx).rgb,vec3(.33))*(1.-texture(fg,gu+e.yx).a)+dot(texture(fg,gu+e.yx).rgb,vec3(.33));
    vec2 s=vec2(ax-a0,-(ay-a0))*5.*(1.-F.a)+vec2(dFdx(F.a),dFdy(F.a))*.3;float ln=sin((qh.x+qh.y)*420.+l*30.);N=normalize(N-T*s.x-B*s.y+(T-B)*ln*.03);R=reflect(-V,N);vec3 au=mix(vec3(.52,.165,.006),vec3(1.,.60,.085),smoothstep(.02,.70,l));vec3 ink=lin(F.rgb/max(F.a,.01));
    c=au*(room(R,.22)*1.25+.34)*(.60+.85*l);c=mix(c,ink*day,K.b*.85);rb=foil(l*6.+qh.y*2.,1.3)*vec3(.12,.07,.03)+spark(qh*110.,.4)*.9*vec3(1.,.85,.5);shine=.25;fr*=.4;day=1.;}
-  if(sheen>0.&&look<4){float m=K.r*(1.-up)*sheen;rb+=halos(qh)*m;shine=max(shine,m);}
-  gloss=.75+.5*K.g;rb*=1.-worn;c=mix(c,paper,worn);
+  if(sheen>0.&&look<4){float m=K.r*(1.-up);rb+=(sheen>1.5?golden(qh)*1.15:halos(qh))*m;shine=max(shine,m*(sheen>1.5?1.5:1.));}
+  if(bleed>0.){vec2 bd=vec2(cos(bleed),sin(bleed));float m=smoothstep(-.25,.45,dot(p,bd)+(fbm(u*4.+seed)-.5)*1.1);m*=1.-.5*K.b*(1.-win);rb+=cosmos(qh*.9+3.)*m*1.15;shine=max(shine,m*.8);c=mix(c,vec3(dot(c,vec3(.34)))+.10,m*.30);}
+  if(nofoil>.5){rb=vec3(0.);shine=0.;}
+  gloss=.75+.5*K.g;
+  if(miscut>.5){vec2 gp=vec2(.03,.0214),cl=floor((u+gp*.5)/(1.+gp));if(cl!=vec2(0.)){vec2 v=u-cl*(1.+gp),a=abs(v-.5)-.5;c=lin(texture(next,clamp(v,0.,1.)).rgb);rb=foil(v.y*3.,1.4)*.10*(1.-step(0.,max(a.x,a.y)));shine=0.;gloss=1.;
+    if(max(a.x,a.y)>0.){c=vec3(.88,.87,.84);}}
+   // the printer's own marks, which nobody was meant to see
+   vec2 mk=(u-.5)*vec2(1.,1.4);mk=abs(mk)-vec2(.515,.715);float dm=length(mk);if(dm<.0125){c=vec3(.02);rb=vec3(0.);}else if(dm<.017)c=vec3(.88);}
+  if(spot.z>0.){vec2 d=p-vec2(spot.x-.5,.7-spot.y*1.4);float D=length(d)*(1.+.35*(noise(d*300.+seed)-.5)),r=spot.z*.5;worn=max(worn,smoothstep(r+fw,r-fw*.3,D)*smoothstep(r*.28,r*.42+fw*.5,D));}
+  rb*=1.-worn;c=mix(c,paper,worn);
   c*=1.-shine*.34;rb*=.42+.95*lin(g);
  }
  vec3 lit=c*day+rb*(.62+.5*(1.-mood));lit*=1.+dl*.22;
@@ -92,8 +109,8 @@ void main(){vec3 V=normalize(eye-w),N=normalize(n);
  // scratches: nearly invisible until the light runs across them
  if(side==0)for(int i=0;i<3;i++)if(deep[i]>0.){vec2 a=vec2(scr[i].x-.5,.7-scr[i].y*1.4),b=vec2(scr[i].z-.5,.7-scr[i].w*1.4),dr=normalize(b-a);vec2 q=p+vec2(-dr.y,dr.x)*(noise(p*9.+seed)-.5)*.012;float d=seg(a,b,q),wd=.0007+.0011*deep[i],m=smoothstep(wd+fw*.6,wd*.4,d)*min(1.,.35+wd/(fw*.7+.0001));m*=.55+.45*noise(p*60.);
   float v=exp(-pow(dot(H1,dr)*2.6,2.))*.5+exp(-pow(dot(H2,dr)*2.6,2.))*.35+exp(-pow(dot(H3,dr)*2.8,2.))*1.1;lit+=m*deep[i]*(v*.85+.05)*(vec3(.95,.97,1.)+rb*.5);lit*=1.-m*.18*deep[i];}
- if(side==0&&pline>0.){float d=abs(p.x+.5-pline),m=smoothstep(.0009+fw*.5,.0,d)*.8;float v=.06+.42*exp(-pow(dot(H3,vec2(0.,1.))*2.2,2.))+.25*exp(-pow(dot(H1,vec2(0.,1.))*2.,2.));lit+=m*v*(.6+.4*noise(vec2(p.y*40.,1.)));}
- lit+=sp;lit+=(vec3(1.,.96,.88)+rb)*flash;lit*=smoothstep(-.002,.010,ed)*.22+.78;o=vec4(lit,1.)*fade;}`;
+ if(side==0&&pline>0.){float d=abs(p.x+.5-pline),m=smoothstep(.0009+fw*.5,.0,d)*.8;float v=.025+.40*exp(-pow(dot(H3,vec2(0.,1.))*2.8,2.))+.10*exp(-pow(dot(H1,vec2(0.,1.))*2.,2.));lit+=m*v*(.6+.4*noise(vec2(p.y*40.,1.)));}
+ lit+=sp;lit+=(vec3(1.,.96,.88)+rb)*flash;lit*=smoothstep(-.002,.010,ed)*.22+.78;o=vec4(lit*lit_,1.)*fade;}`;
 
 /** The wrapper: two sheets of printed foil. s: 1 front, -1 back. */
 export const PACK_VS = `layout(location=0) in vec3 at;uniform mat4 VP,M;uniform float part,front,dir,open,fill,ty,roll,loose;uniform vec3 grab;out vec2 p;out vec3 w,n,tx,tyy;flat out float s;out float gone;
@@ -136,6 +153,17 @@ void main(){vec3 V=normalize(eye-w),N=normalize(n);float ou=-box(p,vec2(.65,1.0)
  float a=box(p-vec2(0.,-.155),vec2(.532,.732),.05),b=box(p-vec2(0.,.78),vec2(.56,.15),.03);for(int i=0;i<2;i++){float q=i==0?a:b;vec2 e=vec2(.003,0.);vec2 gr=i==0?vec2(box(p+e-vec2(0.,-.155),vec2(.532,.732),.05)-a,box(p+e.yx-vec2(0.,-.155),vec2(.532,.732),.05)-a):vec2(box(p+e-vec2(0.,.78),vec2(.56,.15),.03)-b,box(p+e.yx-vec2(0.,.78),vec2(.56,.15),.03)-b);gr/=e.x;float r=smoothstep(.0,.008,q)*smoothstep(.026,.018,q),s1=smoothstep(.0,.006,q)*smoothstep(.013,.006,q),s2=smoothstep(.013,.020,q)*smoothstep(.028,.020,q);g+=gr*(s2-s1)*.8;f+=r*.12;}
  float solid=smoothstep(.0,.01,min(a,b))*.10;N=normalize(N+normalize(tx)*g.x+normalize(ty)*g.y);vec3 R=reflect(-V,N);float fr=.05+.9*pow(1.-max(dot(N,V),0.),5.);vec3 E=room(R,.03);
  float al=(solid+f+bv*.16)*(side==0?1.:1.3);vec3 c=E*(fr+bv*.10+f*.5)+tint*al*.85;o=vec4(c,al+.02)*fade;}`;
+
+/** Clear film. kind 0: a soft sleeve, thin and a little creased, open at the top. kind 1: a hard case, thick at the sides, with a thumb notch at the top. */
+export const FILM_FS=`in vec2 p;in vec3 w,n,tx,ty;in float h;flat in int side;uniform vec3 eye;uniform vec2 size;uniform float kind,seed,front,fade;out vec4 o;
+${NOISE}${ROOM}
+float crease(vec2 q){return (1.-abs(noise(q*vec2(2.2,1.5)+seed)-.5)*2.)*.016+noise(q*vec2(6.,3.5)+seed*2.)*.006;}
+void main(){vec3 V=normalize(eye-w),N=normalize(n);vec2 b=size*.5;float sx=b.x-abs(p.x),bot=p.y+b.y,top=b.y-p.y,edge=min(sx,bot),line=0.;vec2 g=vec2(0.);
+ if(side==2){o=vec4(room(reflect(-V,N),.2)*.35,.35)*fade;return;}
+ if(kind<.5){vec2 e=vec2(.004,0.);float c=crease(p);g=vec2(crease(p+e)-c,crease(p+e.yx)-c)/e.x*.9;line=smoothstep(.004,.0,abs(edge-.016))*.8+smoothstep(.006,.0,edge)*.9+smoothstep(.006,.0,top)*1.2;}
+ else{float notch=length(p-vec2(0.,b.y+.085))-.145;if(notch<0.)discard;float in_=min(sx,bot);line=smoothstep(.012,.0,abs(in_-.058))*.8+smoothstep(.012,.0,in_)*.9+smoothstep(.010,.0,min(top,notch))*1.1;g.x=-sign(p.x)*(smoothstep(.0,.03,sx)*smoothstep(.07,.045,sx))*.5;g.y=-(smoothstep(.0,.03,bot)*smoothstep(.07,.045,bot))*.5;}
+ N=normalize(N+normalize(tx)*g.x+normalize(ty)*g.y);vec3 R=reflect(-V,N);float fr=.028+.9*pow(1.-max(dot(N,V),0.),5.);vec3 E=room(R,kind<.5?.16:.05);E/=1.+.30*E;float rim=kind<.5?0.:smoothstep(.062,.05,min(sx,bot));
+ float al=(kind<.5?.022:.030)+line*.20+rim*.10;vec3 c=E*(fr*(front>.5?1.:.4)+line*.10+rim*.05)+vec3(.80,.88,.95)*al*.55;o=vec4(c,al)*fade;}`;
 
 /** Printed paper and card: labels, sleeves, cloths. */
 export const PAPER_FS = `in vec2 p;in vec3 w,n,tx,ty;in float h;flat in int side;uniform sampler2D art;uniform vec3 eye;uniform vec2 size;uniform float gloss,fade,weave;out vec4 o;

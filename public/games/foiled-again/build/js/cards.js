@@ -45,6 +45,19 @@ export const SET = GODS.map((q, i) => ({ key: q.id, god: q.id, no: i + 1, look: 
 ['loaf', 'nobody'].forEach((id, i) => SET.push({ key: id + '-gold', god: id, no: 31 + i, look: 'gold', tier: 6, label: 'Solid Gold' }));
 export const byKey = Object.fromEntries(SET.map(e => [e.key, e]));
 export const OF = GODS.length;
-export const SHEEN = 'Sheen';          // any of the first 21 can also come with a foil frame
+export const SHEEN = ['', 'Sheen', 'Golden Sheen'];          // any of the first 21 can also come with a foil frame, and now and then a gold one
 export const nameOf = c => godById[byKey[c.k].god].name;
-export const kindOf = c => c.f ? `${SHEEN} ${byKey[c.k].label}` : byKey[c.k].label;
+export const kindOf = c => c.f ? `${SHEEN[c.f]} ${byKey[c.k].label}` : byKey[c.k].label;
+
+// What can go wrong at the printer. odds: how often, next to each other. add, times: what it does to the price.
+export const ERRORS = {
+  crimp: { name: 'Crimped', odds: 24, add: 4, times: 1.3, says: 'The machine that seals the packs bit it.' },
+  miscut: { name: 'Miscut', odds: 22, add: 7, times: 1.7, says: 'Cut in the wrong place. That is the neighbour.' },
+  bleed: { name: 'Foil Bleed', odds: 16, add: 4, times: 1.4, says: 'Too little ink, so the foil shows through.' },
+  nofoil: { name: 'No Foil', odds: 14, add: 7, times: 1.5, says: 'It should shine. Somebody forgot.' },
+  ink: { name: 'Missing Ink', odds: 10, add: 10, times: 1.8, says: 'One of the four inks ran out.' },
+  double: { name: 'Double Print', odds: 7, add: 12, times: 1.9, says: 'It went through the press twice.' },
+  square: { name: 'Square Cut', odds: 5, add: 14, times: 2, says: 'The corners were never rounded.' },
+  blank: { name: 'Blank Back', odds: 4, add: 18, times: 2, says: 'Nothing on the back at all.' },
+};
+export const errorOf = c => c.z ? ERRORS[c.z.t] : null;

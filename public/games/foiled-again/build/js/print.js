@@ -1,8 +1,8 @@
 // The printing press: every face, wrapper and label is drawn on a canvas once, then kept as a texture.
-import { GODS, SUITS, SET, byKey, godById, OF, RANKS } from './cards.js';
+import { GODS, SUITS, SET, byKey, godById, OF, RANKS, ERRORS, SHEEN } from './cards.js';
 import { ink, shade, measure } from './letters.js';
 import { texture, free } from './gl.js';
-import { wordFor } from './rules.js';
+import { wordFor, SHORT, LETTERS, PACK, COUPONS } from './rules.js';
 export const W = 750, H = 1050; const TAU = Math.PI * 2, HALO = 'Halo', TEXT = 'Inter, system-ui, sans-serif';
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const rr = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
@@ -81,7 +81,7 @@ function wrapper(w, fg, map) {
   for (let i = 0; i < 4; i++) { x.lineWidth = 9 - i * 2; x.strokeStyle = map ? M(255) : `rgba(255,255,255,${.5 - i * .1})`; x.beginPath(); x.ellipse(456, 600, 300 + i * 46, 84 + i * 16, 0, 0, TAU); x.stroke(); }
   if (map) { const [t, y] = sheet(912, 1488); y.drawImage(fg, -110, 300, 1130, 1582); y.globalCompositeOperation = 'source-in'; y.fillStyle = M(26); y.fillRect(0, 0, 912, 1488); x.drawImage(t, 0, 0); } else { x.save(); x.shadowColor = s.ink + 'aa'; x.shadowBlur = 40; x.shadowOffsetY = 14; x.drawImage(fg, -110, 300, 1130, 1582); x.restore(); }
   const o = { weight: 2.5, track: .7, cap: 'butt' }, L = map ? [{ w: 2, c: M(60) }, { c: M(40) }] : [{ w: 2.2, c: s.ink, dx: .25, dy: -1, n: 6 }, { w: 2.2, c: s.ink }, { w: .5, c: '#ffffff' }, { c: shade('#ffffff', '#fff6cf', s.c) }]; ink(x, 'MINOR', 456, 262, 112, { ...o, bend: 26 }, L); ink(x, 'MIRACLES', 456, 446, 142, { ...o, bend: 34, sx: .96 }, L);
-  x.fillStyle = map ? M(40) : s.ink; x.beginPath(); x.moveTo(0, 1190); x.quadraticCurveTo(456, 1120, 912, 1190); x.lineTo(912, 1345); x.lineTo(0, 1345); x.fill(); x.textAlign = 'center'; x.fillStyle = map ? M(30) : '#ffffff'; x.font = `700 47px ${HALO}`; x.fillText('Tiny gods of unimportant things', 456, 1237); x.font = `600 31px ${TEXT}`; x.fillText('7 cards.  1 rare or better.  0 refunds.', 456, 1292);
+  x.fillStyle = map ? M(40) : s.ink; x.beginPath(); x.moveTo(0, 1190); x.quadraticCurveTo(456, 1120, 912, 1190); x.lineTo(912, 1345); x.lineTo(0, 1345); x.fill(); x.textAlign = 'center'; x.fillStyle = map ? M(30) : '#ffffff'; x.font = `700 47px ${HALO}`; x.fillText('Tiny gods of unimportant things', 456, 1237); x.font = `600 31px ${TEXT}`; x.fillText(`${PACK} cards.  1 rare or better.  0 refunds.`, 456, 1292);
   for (const y0 of [0, 1400]) { x.fillStyle = map ? M(255) : s.ink; x.globalAlpha = map ? 1 : .5; x.fillRect(0, y0, 912, 88); x.globalAlpha = 1; } return c;
 }
 
@@ -89,12 +89,19 @@ function wrapper(w, fg, map) {
 export const NIT = { hot: '#ff5a1f', ink: '#17130f', paper: '#fffaf0' };
 function nitpick(x, cx, y, size, c, dot = NIT.hot) { ink(x, 'NITPICK', cx, y, size, { weight: 2.2, track: .8, cap: 'butt' }, [{ c }]); const w = measure('NITPICK', size, { weight: 2.2, track: .8 }); return w; }
 export function label(c, cert) {
-  const [cv, x] = sheet(1100, 280), e = byKey[c.k], g = godById[e.god], p = c.g.pure, fg = p ? '#ffd66e' : NIT.ink; x.fillStyle = p ? '#14100c' : NIT.paper; x.fillRect(0, 0, 1100, 280); x.fillStyle = p ? '#ffd66e' : NIT.hot; x.fillRect(0, 0, 1100, 20); x.fillRect(0, 260, 1100, 20);
-  x.textAlign = 'left'; x.fillStyle = fg; x.font = `600 27px ${TEXT}`; x.fillText('MINOR MIRACLES, FIRST PRINTING', 36, 66); fit(x, g.name, `700 $px ${HALO}`, 88, 560); x.fillText(g.name, 34, 146); x.font = `600 29px ${TEXT}`; x.fillText(`#${String(e.no).padStart(3, '0')}  ${c.f ? 'Sheen ' : ''}${e.label}`, 36, 190);
-  let r = cert * 7919 % 9973; for (let i = 0, a = 36; a < 330; i++) { r = (r * 131 + 17) % 9973; const w = 3 + r % 3 * 3; if (i % 2 === 0) x.fillRect(a, 208, w, 38); a += w; } x.font = `600 22px ${TEXT}`; x.fillText(String(cert), 348, 236);
-  x.save(); x.translate(588, 236); x.scale(1, 1); ink(x, 'NITPICK', 0, 0, 30, { weight: 2.2, track: .8, align: 0, cap: 'butt' }, [{ c: p ? '#ffd66e' : NIT.hot }]); x.restore();
-  x.fillStyle = p ? '#ffd66e' : NIT.ink; rr(x, 800, 38, 268, 204, 16); x.fill(); x.textAlign = 'center'; x.fillStyle = p ? '#14100c' : '#ffffff'; const n = String(c.g.total); fit(x, n, `700 $px ${HALO}`, 168, 236); x.textBaseline = 'middle'; x.fillText(n, 934, 162); x.textBaseline = 'alphabetic'; // the word sits on top, so that the sleeve does not give the grade away early
-  const w = wordFor(c.g).toUpperCase(); fit(x, w, `700 $px ${TEXT}`, 27, 244); x.fillText(w, 934, 74); return cv;
+  const [cv, x] = sheet(1100, 280), e = byKey[c.k], g = godById[e.god], p = c.g.pure, gold = '#ffd66e', fg = p ? gold : NIT.ink, err = c.z ? ERRORS[c.z.t] : null; x.fillStyle = p ? '#14100c' : NIT.paper; x.fillRect(0, 0, 1100, 280); x.fillStyle = p ? gold : NIT.hot; x.fillRect(0, 0, 1100, 14); x.fillRect(0, 266, 1100, 14);
+  x.textAlign = 'left'; x.fillStyle = fg; x.font = `600 27px ${TEXT}`; x.fillText('MINOR MIRACLES', 36, 56); fit(x, g.name.toUpperCase(), `700 $px ${HALO}`, 80, 500); x.fillText(g.name.toUpperCase(), 34, 128); const kind = `${c.f ? SHEEN[c.f] + ' ' : ''}${e.label}`.toUpperCase(); fit(x, kind, `600 $px ${TEXT}`, 27, 330); x.fillText(kind, 36, 166);
+  if (err) { x.font = `700 25px ${TEXT}`; const t = err.name.toUpperCase(), w = x.measureText(t).width + 26; x.fillStyle = p ? gold : NIT.hot; rr(x, 380, 141, w, 34, 5); x.fill(); x.fillStyle = p ? '#14100c' : '#fff'; x.fillText(t, 393, 167); x.fillStyle = fg; }
+  let r = cert * 7919 % 9973; for (let i = 0, a = 36; a < 330; i++) { r = (r * 131 + 17) % 9973; const w = 3 + r % 3 * 3; if (i % 2 === 0) x.fillRect(a, 190, w, 54); a += w; }
+  x.save(); x.translate(352, 243); ink(x, 'NITPICK', 0, 0, 40, { weight: 2.2, track: .8, align: 0, cap: 'butt' }, [{ c: p ? gold : NIT.hot }]); x.restore();
+  // the word sits on top, so that the sleeve does not give the grade away early
+  x.textAlign = 'right'; x.font = `600 27px ${TEXT}`; x.fillText(`#${String(e.no).padStart(3, '0')}`, 1064, 56); const w = p ? 'PRISTINE' : SHORT[c.g.total] ?? 'GOOD', n = String(c.g.total); fit(x, w, `700 $px ${TEXT}`, 44, 330); x.fillText(w, 1064, 102);
+  fit(x, n, `700 $px ${HALO}`, 142, 260); x.fillText(n, 1066, 222); if (c.g.q) { const nw = x.measureText(n).width; x.font = `700 46px ${TEXT}`; x.fillText(c.g.q, 1066 - nw - 18, 212); } x.font = `600 22px ${TEXT}`; x.fillText(String(cert), 1064, 252); return cv;
+}
+/** The slip in every pack. */
+function coupon() {
+  const [c, x] = sheet(W, H); x.fillStyle = '#fffaf0'; x.fillRect(0, 0, W, H); x.strokeStyle = '#ff2f7d'; x.lineWidth = 7; x.setLineDash([26, 18]); rr(x, 40, 40, W - 80, H - 80, 26); x.stroke(); x.setLineDash([]); mark(x, 375, 230, 92, '#ff2f7d'); x.textAlign = 'center'; x.fillStyle = '#5a0630'; ink(x, 'COUPON', 375, 480, 108, { weight: 2.4, track: .8, cap: 'butt' }, [{ c: '#ff2f7d' }]); x.font = `700 58px ${HALO}`; x.fillText(`${COUPONS} of these, one free pack`, 375, 580, 610); x.font = `500 32px ${TEXT}`; ['Not a card. Not a miracle.', 'Cannot be graded. People have tried.'].forEach((t, i) => x.fillText(t, 375, 654 + i * 46));
+  let r = 4321; for (let i = 0, a = 130; a < 620; i++) { r = (r * 131 + 17) % 9973; const w = 4 + r % 3 * 4; if (i % 2 === 0) x.fillRect(a, 790, w, 130); a += w; } return c;
 }
 function sleeve() {
   const [c, x] = sheet(1136, 1680); x.fillStyle = NIT.hot; x.fillRect(0, 0, 1136, 1680); x.save(); x.rotate(-.12); x.fillStyle = 'rgba(120,20,0,.13)'; x.font = `700 58px ${HALO}`; for (let j = 0; j < 34; j++) for (let i = 0; i < 7; i++) x.fillText(['Hmm.', 'Tsk.', 'Ahem.', 'Hmm?'][(i + j * 3) % 4], -260 + i * 250 + j % 2 * 120, 60 + j * 62); x.restore();
@@ -115,15 +122,17 @@ export async function start(say) {
   await Promise.all([fonts(), ...names.flatMap(id => [load(`img/${id}.webp`).then(i => { pics[id] = i; tick(); }), load(`img/${id}-fg.webp`).then(i => { pics[id + '-fg'] = i; tick(); })])]); return texture(await table);
 }
 export const LOOK = { plain: 0, holo: 1, beams: 2, full: 3, gold: 4 };
+/** The whole front, flat: what you see of the next card on the sheet when one is cut in the wrong place. */
+function flat(key) { const [c, x] = sheet(W, H), e = byKey[key]; x.drawImage(pics[e.god], 0, 0, W, H); x.drawImage(pics[e.god + '-fg'], 0, 0, W, H); x.drawImage(face(e, 'ink'), 0, 0); return c; }
 /** Everything needed to draw a card. half: smaller pictures, for when many are on screen. */
-export function printed(key, half = false) {
+export function printed(key, half = false, next = null) {
   const e = byKey[key], k = half ? .5 : 1, z = half ? ':s' : ''; return { look: LOOK[e.look], depth: [.25, 1, 1, 1, .5][LOOK[e.look]],
     bg: keep(e.god + z, () => texture(half ? small(pics[e.god], k) : pics[e.god])), fg: keep(e.god + '-fg' + z, () => texture(half ? small(pics[e.god + '-fg'], k) : pics[e.god + '-fg'])),
-    face: keep('f:' + key + z, () => { const c = face(e, 'ink'); return texture(half ? small(c, k) : c); }), map: keep('m:' + key + z, () => texture(small(face(e, 'map'), half ? .4 : .7))), back: keep('!back', () => texture(back())) };
+    face: keep('f:' + key + z, () => { const c = face(e, 'ink'); return texture(half ? small(c, k) : c); }), map: keep('m:' + key + z, () => texture(small(face(e, 'map'), half ? .4 : .7))), back: keep('!back', () => texture(back())), ...(next && { next: keep('n:' + next, () => texture(flat(next))) }) };
 }
 export const wrapOf = i => ({ art: keep('!w' + i, () => texture(wrapper(i, pics[WRAPS[i].god + '-fg'], false))), map: keep('!wm' + i, () => texture(small(wrapper(i, pics[WRAPS[i].god + '-fg'], true), .5))) });
 export const labelOf = c => keep('l:' + c.id, () => texture(label(c, c.cert)));
-export const things = { sleeve: () => keep('!sleeve', () => texture(sleeve())), stamp: () => keep('!stamp', () => texture(stamp())), cloth: () => keep('!cloth', () => texture(cloth())) };
+export const things = { sleeve: () => keep('!sleeve', () => texture(sleeve())), stamp: () => keep('!stamp', () => texture(stamp())), cloth: () => keep('!cloth', () => texture(cloth())), coupon: () => keep('!coupon', () => texture(coupon())) };
 /** For the test page. */
-export const proofs = { face: key => face(byKey[key], 'ink'), map: key => face(byKey[key], 'map'), back, wrapper: (i, m) => wrapper(i, pics[WRAPS[i].god + '-fg'], m), sleeve, pics };
+export const proofs = { coupon, flat, face: key => face(byKey[key], 'ink'), map: key => face(byKey[key], 'map'), back, wrapper: (i, m) => wrapper(i, pics[WRAPS[i].god + '-fg'], m), sleeve, pics };
 export { SET };
