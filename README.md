@@ -1,7 +1,8 @@
 # Games site
 
-A static website for browser games. Everything in `public/` is the finished site: upload that
-folder to any static host. The tool needs Node.js 20.12 or newer and has nothing to install.
+A website for browser games. Everything in `public/` is the finished site, and works on any static
+host; only ratings and comments need the small server in `server/`. The tool needs Node.js 20.12 or
+newer (22.13 to try ratings in the preview) and has nothing to install.
 
 ## Preview
 
@@ -43,11 +44,30 @@ Don't edit the `index.html` files in `public/`; they are regenerated.
 - **Anything else** (three.js, Phaser, plain JavaScript): it needs an `index.html` and relative
   file paths (`js/game.js`, not `/js/game.js`).
 
+## Ratings and comments
+
+Players can give each game 1 to 5 stars and leave a comment, below the game on its page. Comments are
+public at once. The average also shows inside the game's case on the home page.
+
+Your own page is https://webgames.nobodys.workers.dev/owner/. It lists every game, lowest rated first,
+and every rating and comment, with buttons to delete them. To set or change its password: open the
+`webgames` Worker in the Cloudflare dashboard, go to Settings > Variables and Secrets, and add a secret
+named `OWNER_PASSWORD` with at least 12 characters. Use one you use nowhere else.
+
+- There are no accounts. Each browser gets a random id, which lets that player change or remove their
+  rating. Someone who clears their browser data can rate again.
+- Each network can make 60 changes a day. IP addresses are only kept as a hash that is useless the next
+  day. Comments can't contain links.
+- Everything is stored in a Durable Object, Cloudflare's small database, on the free plan. The rules are
+  in `server/ratings.mjs`; run their tests with `node --test server/ratings.test.mjs`.
+- Ratings made in the preview go to `preview-ratings.sqlite` on this computer, never to the live site.
+
 ## Hosting
 
 The site is at https://webgames.nobodys.workers.dev, on Cloudflare Workers. Pushing to the `main` branch
-publishes `public/` there, with the settings in `wrangler.jsonc` and no server code. Its `name` must
-match the project's name in the Cloudflare dashboard, or the build fails.
+publishes `public/` and `server/` there, with the settings in `wrangler.jsonc`. Its `name` must match
+the project's name in the Cloudflare dashboard, or the build fails. Don't rename or remove
+`SiteRatings` in that file: the ratings are stored under it.
 
 After adding or updating a game:
 

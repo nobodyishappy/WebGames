@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feedback – Nobody&#39;s</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="For the owner of this site.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Feedback – Nobody&#39;s">
+<meta property="og:description" content="For the owner of this site.">
+<meta property="og:url" content="https://webgames.nobodys.workers.dev/owner/">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="owner">
+<nav class="back"><a href="../index.html">← Back to the shelf</a></nav>
+<main class="feedback" id="feedback" data-titles="{&#34;chef-survivors&#34;:&#34;Chef Survivors&#34;,&#34;gravity-well&#34;:&#34;Gravity Well&#34;,&#34;plot-party&#34;:&#34;Plot Party&#34;,&#34;unpinned&#34;:&#34;Unpinned&#34;,&#34;clawstrophobia&#34;:&#34;Clawstrophobia&#34;,&#34;underfoot&#34;:&#34;Underfoot&#34;,&#34;second-nature&#34;:&#34;Second Nature&#34;,&#34;lift-a-finger&#34;:&#34;Lift a Finger&#34;,&#34;from-scratch&#34;:&#34;From Scratch&#34;,&#34;foiled-again&#34;:&#34;Foiled Again&#34;,&#34;beast-dressed&#34;:&#34;Beast Dressed&#34;,&#34;daylight-robbery&#34;:&#34;Daylight Robbery&#34;,&#34;out-on-a-limb&#34;:&#34;Out on a Limb&#34;}">
+  <h1>Feedback</h1>
+  <form class="comment-card" id="enter">
+    <input type="text" name="username" value="owner" autocomplete="username" hidden>
+    <label for="password">Owner's password</label>
+    <input type="password" id="password" autocomplete="current-password" required>
+    <div class="actions"><button class="post" type="submit">Open</button></div>
+    <p class="rate-status" id="enter-status" role="status"></p>
+  </form>
+  <div id="report" hidden>
+    <div class="wide"><table>
+      <thead><tr><th scope="col">Game</th><th scope="col">Average</th><th scope="col">Ratings</th><th scope="col">Comments</th><th scope="col">5★</th><th scope="col">4★</th><th scope="col">3★</th><th scope="col">2★</th><th scope="col">1★</th></tr></thead>
+      <tbody id="games"></tbody>
+    </table></div>
+    <div class="heading">
+      <h2>Newest</h2>
+      <label>Show <select id="which"><option value="">all games</option></select></label>
+    </div>
+    <p class="rate-status" id="report-status" role="status"></p>
+    <ol class="comments" id="entries"></ol>
+    <button class="more" id="older" type="button" hidden>Show older</button>
+  </div>
+</main>
+<script src="../assets/owner.js"></script>
+</body>
+</html>

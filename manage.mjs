@@ -6,12 +6,15 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { Ratings } from './server/ratings.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const GAMES = path.join(PUBLIC, 'games');
 const LIST = path.join(ROOT, 'games.json');
 const CONFIG = path.join(ROOT, 'site.json');
+const PREVIEW_RATINGS = path.join(ROOT, 'preview-ratings.sqlite');
+const PREVIEW_PASSWORD = 'preview-only';
 
 const HELP = `Usage:
   node manage.mjs add <build folder> [options]   Add a game, or replace it if the title exists
@@ -193,14 +196,15 @@ function remove([id]) {
 
 // ---------- pages ----------
 
-function page({ site, title, description, base, image, url, body, color }) {
+function page({ site, title, description, base, image, url, body, color, kind = color ? 'game-page' : 'home' }) {
   const full = site.url ? site.url.replace(/\/*$/, '/') : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(title)}</title>
+<title>${esc(title)}</title>${kind === 'owner' ? `
+<meta name="robots" content="noindex">` : ''}
 <meta name="description" content="${esc(description)}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
@@ -211,7 +215,7 @@ function page({ site, title, description, base, image, url, body, color }) {
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${base}assets/style.css">
 </head>
-<body class="${color ? 'game-page' : 'home'}"${color ? ` style="--game:${esc(color)};--on-game:${readableOn(color)}"` : ''}>
+<body class="${kind}"${color ? ` style="--game:${esc(color)};--on-game:${readableOn(color)}"` : ''}>
 ${body}
 </body>
 </html>
@@ -230,6 +234,35 @@ function cover(g, base, eager) {
   return g.cover
     ? `<img src="${base}${esc(g.cover)}" alt="" width="1280" height="720"${eager ? '' : ' loading="lazy"'}>`
     : `<span class="no-cover" aria-hidden="true">${esc(g.title)}</span>`;
+}
+
+// Filled in by assets/ratings.js. The comment's maxlength is also in server/ratings.mjs.
+function ratings(g) {
+  const star = (n) => `<label><input type="radio" name="stars" value="${n}" required><span class="star"></span><span class="unseen">${n} star${n > 1 ? 's' : ''}</span></label>`;
+  return `<section class="ratings" id="ratings" data-game="${g.id}" aria-labelledby="ratings-title">
+    <div class="heading">
+      <h2 id="ratings-title">Ratings</h2>
+      <p class="score" id="score"></p>
+    </div>
+    <form class="comment-card" id="rate" hidden>
+      <fieldset class="pick">
+        <legend>Your rating</legend>
+        ${[1, 2, 3, 4, 5].map(star).join('\n        ')}
+      </fieldset>
+      <label for="comment">Comment (optional)</label>
+      <textarea id="comment" rows="4" maxlength="500" aria-describedby="comment-hint"></textarea>
+      <p class="hint" id="comment-hint">What was fun? What should change? Everyone can read this, so leave out personal details.</p>
+      <div class="actions">
+        <button class="post" id="post" type="submit">Post</button>
+        <button class="unrate" id="unrate" type="button" hidden>Remove my rating</button>
+      </div>
+      <p class="rate-status" id="rate-status" role="status"></p>
+    </form>
+    <div class="said">
+      <ol class="comments" id="comments"></ol>
+      <button class="more" id="more" type="button" hidden>Show more comments</button>
+    </div>
+  </section>`;
 }
 
 function build() {
@@ -274,7 +307,8 @@ function build() {
       <div class="lid-front" aria-hidden="true">${front(g)}</div>
       <div class="manual">
         <div class="manual-text" tabindex="-1">
-          <h2 id="title-${g.id}">${esc(g.title)}</h2>${g.description ? `
+          <h2 id="title-${g.id}">${esc(g.title)}</h2>
+          <a class="rated" href="games/${g.id}/index.html#ratings" data-rated="${g.id}">Ratings and comments</a>${g.description ? `
           <p>${esc(g.description)}</p>` : ''}
           <dl>${g.controls ? `
             <div><dt>Controls</dt><dd>${esc(g.controls)}</dd></div>` : ''}
@@ -309,7 +343,8 @@ ${cases}
   </div>
 </div>
 <script src="assets/saves.js"></script>
-<script src="assets/shelf.js"></script>`,
+<script src="assets/shelf.js"></script>
+<script src="assets/ratings.js"></script>`,
   }));
 
   for (const g of games) {
@@ -334,11 +369,43 @@ ${cases}
       <div><dt>Download</dt><dd>${g.size}</dd></div>
     </dl>
   </div>
+  ${ratings(g)}
 </main>
 <script src="../../assets/saves.js"></script>
-<script src="../../assets/player.js"></script>`,
+<script src="../../assets/player.js"></script>
+<script src="../../assets/ratings.js"></script>`,
     }));
   }
+
+  fs.mkdirSync(path.join(PUBLIC, 'owner'), { recursive: true });
+  fs.writeFileSync(path.join(PUBLIC, 'owner', 'index.html'), page({
+    site, title: `Feedback – ${site.title}`, description: 'For the owner of this site.', base: '../', url: 'owner/', kind: 'owner',
+    body: `<nav class="back"><a href="../index.html">← Back to the shelf</a></nav>
+<main class="feedback" id="feedback" data-titles="${esc(JSON.stringify(Object.fromEntries(games.map((g) => [g.id, g.title]))))}">
+  <h1>Feedback</h1>
+  <form class="comment-card" id="enter">
+    <input type="text" name="username" value="owner" autocomplete="username" hidden>
+    <label for="password">Owner's password</label>
+    <input type="password" id="password" autocomplete="current-password" required>
+    <div class="actions"><button class="post" type="submit">Open</button></div>
+    <p class="rate-status" id="enter-status" role="status"></p>
+  </form>
+  <div id="report" hidden>
+    <div class="wide"><table>
+      <thead><tr><th scope="col">Game</th><th scope="col">Average</th><th scope="col">Ratings</th><th scope="col">Comments</th>${[5, 4, 3, 2, 1].map((n) => `<th scope="col">${n}★</th>`).join('')}</tr></thead>
+      <tbody id="games"></tbody>
+    </table></div>
+    <div class="heading">
+      <h2>Newest</h2>
+      <label>Show <select id="which"><option value="">all games</option></select></label>
+    </div>
+    <p class="rate-status" id="report-status" role="status"></p>
+    <ol class="comments" id="entries"></ol>
+    <button class="more" id="older" type="button" hidden>Show older</button>
+  </div>
+</main>
+<script src="../assets/owner.js"></script>`,
+  }));
   fs.writeFileSync(path.join(PUBLIC, '.nojekyll'), ''); // GitHub Pages: serve files untouched
 }
 
@@ -351,12 +418,38 @@ const MIME = {
   '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
 };
 
-function serve([portArg = '8080']) {
+// Ratings made in the preview stay on this computer, in preview-ratings.sqlite
+async function previewRatings() {
+  let DatabaseSync;
+  try {
+    ({ DatabaseSync } = await import('node:sqlite'));
+  } catch {
+    console.warn('Ratings need Node.js 22.13 or newer to work in the preview.');
+    return null;
+  }
+  const db = new DatabaseSync(PREVIEW_RATINGS);
+  const sql = { exec: (query, ...values) => { const rows = db.prepare(query).all(...values); return { toArray: () => rows }; } };
+  return new Ratings({ sql, games: loadGames().map((g) => g.id), password: PREVIEW_PASSWORD });
+}
+
+async function answerApi(ratings, req, res) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const request = new Request(new URL(req.url, 'http://localhost'), {
+    method: req.method, headers: req.headers, body: chunks.length ? Buffer.concat(chunks) : undefined,
+  });
+  const response = await ratings.handle(request, req.socket.remoteAddress);
+  res.writeHead(response.status, Object.fromEntries(response.headers)).end(await response.text());
+}
+
+async function serve([portArg = '8080']) {
   const port = Number(portArg);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new UserError(`Not a port number: ${portArg}`);
   build();
+  const ratings = await previewRatings();
   http.createServer((req, res) => {
     const fail = (code) => res.writeHead(code, { 'Content-Type': 'text/plain' }).end(http.STATUS_CODES[code]);
+    if (ratings && req.url.startsWith('/api/')) return answerApi(ratings, req, res).catch((e) => { console.error(e); fail(500); });
     let pathname;
     try { pathname = decodeURIComponent(req.url.split('?')[0]); } catch { return fail(400); }
     let file = path.join(PUBLIC, pathname);
@@ -374,13 +467,13 @@ function serve([portArg = '8080']) {
   }).on('error', (e) => {
     console.error(e.code === 'EADDRINUSE' ? `Port ${port} is busy. Try: node manage.mjs serve ${port + 1}` : e.message);
     process.exit(1);
-  }).listen(port, 'localhost', () => console.log(`Preview: http://localhost:${port}  (Ctrl+C to stop)`));
+  }).listen(port, 'localhost', () => console.log(`Preview: http://localhost:${port}  (Ctrl+C to stop)\nFeedback: http://localhost:${port}/owner/  (password: ${PREVIEW_PASSWORD})`));
 }
 
 const commands = { add, update, remove, build: () => { build(); console.log('Pages rebuilt.'); }, serve };
 const [name, ...rest] = process.argv.slice(2);
 try {
-  if (Object.hasOwn(commands, name ?? '')) commands[name](rest);
+  if (Object.hasOwn(commands, name ?? '')) await commands[name](rest);
   else {
     console.log(HELP);
     if (name && !['help', '--help', '-h'].includes(name)) process.exitCode = 1;

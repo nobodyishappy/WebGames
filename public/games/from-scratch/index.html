@@ -33,8 +33,37 @@
       <div><dt>Download</dt><dd>Under 1 MB</dd></div>
     </dl>
   </div>
+  <section class="ratings" id="ratings" data-game="from-scratch" aria-labelledby="ratings-title">
+    <div class="heading">
+      <h2 id="ratings-title">Ratings</h2>
+      <p class="score" id="score"></p>
+    </div>
+    <form class="comment-card" id="rate" hidden>
+      <fieldset class="pick">
+        <legend>Your rating</legend>
+        <label><input type="radio" name="stars" value="1" required><span class="star"></span><span class="unseen">1 star</span></label>
+        <label><input type="radio" name="stars" value="2" required><span class="star"></span><span class="unseen">2 stars</span></label>
+        <label><input type="radio" name="stars" value="3" required><span class="star"></span><span class="unseen">3 stars</span></label>
+        <label><input type="radio" name="stars" value="4" required><span class="star"></span><span class="unseen">4 stars</span></label>
+        <label><input type="radio" name="stars" value="5" required><span class="star"></span><span class="unseen">5 stars</span></label>
+      </fieldset>
+      <label for="comment">Comment (optional)</label>
+      <textarea id="comment" rows="4" maxlength="500" aria-describedby="comment-hint"></textarea>
+      <p class="hint" id="comment-hint">What was fun? What should change? Everyone can read this, so leave out personal details.</p>
+      <div class="actions">
+        <button class="post" id="post" type="submit">Post</button>
+        <button class="unrate" id="unrate" type="button" hidden>Remove my rating</button>
+      </div>
+      <p class="rate-status" id="rate-status" role="status"></p>
+    </form>
+    <div class="said">
+      <ol class="comments" id="comments"></ol>
+      <button class="more" id="more" type="button" hidden>Show more comments</button>
+    </div>
+  </section>
 </main>
 <script src="../../assets/saves.js"></script>
 <script src="../../assets/player.js"></script>
+<script src="../../assets/ratings.js"></script>
 </body>
 </html>

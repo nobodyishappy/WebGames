@@ -21,6 +21,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 body {
   margin: 0;
@@ -189,6 +190,9 @@ a.box:hover, a.box:focus-visible { translate: 0 -1.1rem; }
 .manual-text { flex: 1; min-height: 0; width: 100%; overflow-y: auto; color-scheme: light; scrollbar-width: thin; }
 .manual h2 { margin: 0 0 0.6rem; font: 700 2rem/1 var(--display); font-stretch: condensed; text-wrap: balance; }
 .manual p, .manual dl { font-size: 1rem; line-height: 1.45; }
+.rated { display: inline-block; margin-bottom: 0.6rem; font-size: 1rem; text-underline-offset: 0.2em; }
+.rated:hover { text-decoration-thickness: 2px; }
+.rated .stars { --fill: #22262b; --hollow: #22262b40; }
 .manual dl { display: grid; gap: 0.6rem; margin-top: 1rem; }
 .manual dt { color: #5a5c57; }
 .close { flex: none; padding: 0.45rem 1rem; background: #dcd7c5; color: #22262b; }
@@ -342,6 +346,81 @@ button { border: 0; border-radius: 8px; font: inherit; font-weight: 650; cursor:
 dl { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 1.25rem 0 0; }
 dt { color: var(--muted); font-size: 0.9375rem; }
 dd { margin: 0; max-width: 60ch; }
+
+/* Ratings and comments, see ratings.js. Five stars in a row, --n of them filled */
+.stars, .star {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L10 15.1 4.6 18l1.1-6.1L1.2 7.6l6.1-.8z'/%3E%3C/svg%3E");
+  display: inline-block;
+  height: 1em;
+  -webkit-mask: var(--shape) 0 0 / 1em 1em;
+  mask: var(--shape) 0 0 / 1em 1em;
+}
+.stars {
+  width: 5em;
+  margin-right: 0.35em;
+  vertical-align: -0.1em;
+  background: linear-gradient(90deg, var(--fill, var(--ink)) calc(var(--n) * 1em), var(--hollow, #f3eee640) 0);
+}
+.ratings {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+  gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+  margin-top: 3rem;
+  scroll-margin-top: 1rem;
+}
+.ratings .heading { grid-column: 1 / -1; justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.ratings h2, .feedback h2 { margin: 0; font: 700 1.75rem/1.05 var(--display); font-stretch: condensed; }
+.ratings .stars { --fill: var(--game); }
+
+/* the reply card that came in the box */
+.comment-card { display: grid; gap: 0.5rem; padding: 1.25rem; border-radius: 0.4rem; background: #f4f1e6; color: #22262b; color-scheme: light; }
+.comment-card label, .pick legend { font-weight: 650; }
+.comment-card :focus-visible { outline-color: #22262b; outline-offset: 2px; }
+.comment-card textarea, .comment-card input[type="password"] { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid #7d7a6c; border-radius: 6px; background: #fff; color: inherit; font: inherit; resize: vertical; }
+.hint { color: #5a5c57; font-size: 0.9375rem; line-height: 1.4; }
+.rate-status:empty { display: none; }
+.pick { margin: 0 0 0.25rem; padding: 0; border: 0; }
+.pick legend { padding: 0; }
+.pick label { display: inline-block; padding: 0.3rem 0.35rem 0.3rem 0; cursor: pointer; line-height: 1; }
+.pick input { position: absolute; opacity: 0; pointer-events: none; }
+.pick .star { width: 1em; font-size: 2.1rem; background: #22262b33; }
+/* the chosen star and those before it; while pointing, the star under the pointer counts instead */
+.pick:not(:hover) label:is(:has(:checked), :has(~ label :checked)) .star,
+.pick:hover label:is(:hover, :has(~ label:hover)) .star,
+.pick:hover:not(:has(label:hover)) label:is(:has(:checked), :has(~ label :checked)) .star { background: #22262b; }
+.pick label:has(:focus-visible) { outline: 3px solid #22262b; border-radius: 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.25rem; }
+.post { padding: 0.5rem 1.4rem; background: #22262b; color: #f4f1e6; }
+.post:hover { background: #000; }
+.unrate { padding: 0.5rem 1rem; background: #dcd7c5; color: #22262b; }
+.unrate:hover { background: #cbc5af; }
+
+.comments { display: grid; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.comments li + li { padding-top: 1.25rem; border-top: 1px solid var(--wood-edge); }
+.by { color: var(--muted); font-size: 0.9375rem; }
+.words { max-width: 65ch; margin-top: 0.25rem; overflow: hidden; overflow-wrap: anywhere; white-space: pre-line; }
+.more { margin-top: 1.5rem; padding: 0.5rem 1rem; background: var(--shell); color: var(--shell-ink); }
+.more:hover { background: #f3f1e7; }
+@media (max-width: 48rem) { .ratings { grid-template-columns: minmax(0, 1fr); } }
+
+/* The owner's page, see owner.js */
+.owner { padding-bottom: 4rem; }
+.owner .back, .feedback { width: min(100% - 2 * var(--gutter), 60rem); min-width: 0; }
+.feedback { margin: 0 auto; }
+.feedback h1 { margin-bottom: 1.5rem; font-size: clamp(1.9rem, 4vw, 2.75rem); }
+.feedback .comment-card { max-width: 24rem; }
+.feedback .comments .actions { margin-top: 0.6rem; }
+.feedback .comments .actions button { padding: 0.3rem 0.75rem; font-size: 0.9375rem; }
+.feedback .heading { margin: 2.5rem 0 1.25rem; }
+.feedback select { padding: 0.35rem 0.5rem; border: 1px solid var(--wood-edge); border-radius: 6px; background: var(--back); color: inherit; font: inherit; }
+/* stays in view however far down the list a button was pressed */
+#report-status { position: sticky; top: 0; z-index: 1; margin-bottom: 1rem; padding: 0.6rem 0; background: var(--wood); }
+.wide { overflow-x: auto; }
+.wide table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.wide th, .wide td { padding: 0.45rem 0.75rem; border-bottom: 1px solid var(--wood-edge); text-align: right; white-space: nowrap; }
+.wide th:first-child { padding-left: 0; text-align: left; }
+.wide thead th { color: var(--muted); font-size: 0.9375rem; font-weight: 400; }
 
 /* full screen: real, or filling the window where the browser has no full screen (iPhone) */
 .stage:fullscreen, .stage.filled { margin: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; }

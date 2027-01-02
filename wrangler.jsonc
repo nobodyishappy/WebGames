@@ -1,7 +1,11 @@
-// Cloudflare hosting: serves public/ as it is, with no server code. See "Hosting" in README.md.
+// Cloudflare hosting: serves public/ as it is, and ratings from server/. See "Hosting" in README.md.
 {
   // must match the Worker's name in the Cloudflare dashboard; also the start of its workers.dev address
   "name": "webgames",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" }
+  "main": "server/worker.mjs",
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "RATINGS", "class_name": "SiteRatings" }] },
+  // all ratings and comments are stored under this name: removing or renaming it can delete them
+  "exports": { "SiteRatings": { "type": "durable-object", "storage": "sqlite" } }
 }
