@@ -23,6 +23,7 @@ const HELP = `Usage:
       --controls "..."         Shown next to the game
       --color "#c2410c"        Accent for this game's play button
       --cover <image>          16:9 picture for the home page
+      --spine <image>          Tall 148x652 picture with the title in it, for the spine of the case
       --exclude a,b            Top-level files or folders to leave out
   node manage.mjs update <id>      Copy a game again from where it was added
   node manage.mjs remove <id>      Take a game off the site
@@ -137,15 +138,15 @@ function importBuild(game) {
   }
 }
 
-function setCover(game, file) {
+// kind is 'cover' or 'spine': the picture's name on disk and its field in games.json
+function setPicture(game, kind, file) {
   const ext = path.extname(file).toLowerCase();
-  if (!['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif'].includes(ext)) throw new UserError('The cover must be a png, jpg, webp, gif or avif image.');
-  if (!fs.existsSync(file)) throw new UserError(`Cover not found: ${file}`);
+  if (!['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif'].includes(ext)) throw new UserError(`The ${kind} must be a png, jpg, webp, gif or avif image.`);
   fs.mkdirSync(path.join(GAMES, game.id), { recursive: true });
-  const old = game.cover;
-  game.cover = `cover${ext}`;
-  fs.copyFileSync(file, path.join(GAMES, game.id, game.cover));
-  if (old && old !== game.cover) fs.rmSync(path.join(GAMES, game.id, path.basename(old)), { force: true });
+  const old = game[kind];
+  game[kind] = `${kind}${ext}`;
+  fs.copyFileSync(file, path.join(GAMES, game.id, game[kind]));
+  if (old && old !== game[kind]) fs.rmSync(path.join(GAMES, game.id, path.basename(old)), { force: true });
 }
 
 function add(args) {
@@ -153,7 +154,7 @@ function add(args) {
   const { values: o, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { title: text, description: text, controls: text, color: text, cover: text, exclude: text },
+    options: { title: text, description: text, controls: text, color: text, cover: text, spine: text, exclude: text },
   });
   if (positionals.length !== 1) throw new UserError('Give exactly one build folder, in quotes if it contains spaces.');
   if (o.color && !/^#[0-9a-f]{6}$/i.test(o.color)) throw new UserError('--color must look like #c2410c');
@@ -169,10 +170,10 @@ function add(args) {
   if (o.exclude !== undefined) game.exclude = o.exclude.split(',').map((s) => s.trim()).filter(Boolean);
   // relative, so publishing this project doesn't reveal your user folder
   game.source = path.relative(ROOT, source).replaceAll('\\', '/');
-  if (o.cover && !fs.existsSync(o.cover)) throw new UserError(`Cover not found: ${o.cover}`);
+  for (const kind of ['cover', 'spine']) if (o[kind] && !fs.existsSync(o[kind])) throw new UserError(`No such ${kind} picture: ${o[kind]}`);
 
   importBuild(game);
-  if (o.cover) setCover(game, path.resolve(o.cover));
+  for (const kind of ['cover', 'spine']) if (o[kind]) setPicture(game, kind, path.resolve(o[kind]));
   if (!existing) games.push(game);
   saveGames(games);
   build();
@@ -284,7 +285,9 @@ function build() {
     </span>`;
   const spine = (g) => `<span class="spine"><span class="insert-card">
       <span class="spine-brand" aria-hidden="true">${esc(site.title)}</span>
-      <span class="spine-title${g.title.length > 16 ? ' long' : g.title.length > 12 ? ' medium' : ''}">${esc(g.title)}</span>
+      ${g.spine
+    ? `<img class="spine-art" src="games/${g.id}/${esc(g.spine)}" alt="${esc(g.title)}">`
+    : `<span class="spine-title${g.title.length > 16 ? ' long' : g.title.length > 12 ? ' medium' : ''}">${esc(g.title)}</span>`}
       <span class="spine-foot" aria-hidden="true"></span>
     </span></span>`;
   const boxes = games.map((g) => `  <li><a class="box" id="${g.id}" href="games/${g.id}/index.html" style="${colors(g)}">

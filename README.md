@@ -21,6 +21,11 @@ node manage.mjs add "C:\path\to\web build" --title "My Game" --description "What
 ```
 
 Covers look best at 1280x720. Without one, the title is shown on the game's colour.
+
+`--spine` is the picture on the spine of the case, with the title drawn into it running downwards.
+Make it 148x652: it fills everything below the white "Nobody's" label, and the small mark covers the
+bottom tenth. Without one, the title is printed on the game's colour.
+
 The build is copied, so your original folder is never changed.
 
 | Task | Command |

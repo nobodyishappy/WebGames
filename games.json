@@ -10,7 +10,8 @@
       "README.md"
     ],
     "source": "ChefSurvivors",
-    "cover": "cover.png"
+    "cover": "cover.png",
+    "spine": "spine.webp"
   },
   {
     "id": "gravity-well",
@@ -20,6 +21,7 @@
     "color": "#7c5cff",
     "source": "GravityWell",
     "cover": "cover.jpg",
+    "spine": "spine.webp",
     "exclude": [
       "test"
     ]
@@ -36,7 +38,8 @@
       "README.md"
     ],
     "source": "PlotParty",
-    "cover": "cover.jpg"
+    "cover": "cover.jpg",
+    "spine": "spine.webp"
   },
   {
     "id": "unpinned",
@@ -51,7 +54,8 @@
       "blender"
     ],
     "source": "Unpinned",
-    "cover": "cover.jpg"
+    "cover": "cover.jpg",
+    "spine": "spine.webp"
   },
   {
     "id": "clawstrophobia",
@@ -66,7 +70,8 @@
       "package.json"
     ],
     "source": "Clawstrophobia",
-    "cover": "cover.png"
+    "cover": "cover.png",
+    "spine": "spine.webp"
   },
   {
     "id": "underfoot",
@@ -81,7 +86,8 @@
       "package.json"
     ],
     "source": "Underfoot",
-    "cover": "cover.jpg"
+    "cover": "cover.jpg",
+    "spine": "spine.webp"
   },
   {
     "id": "second-nature",
@@ -97,7 +103,8 @@
       "package.json"
     ],
     "source": "SecondNature",
-    "cover": "cover.jpg"
+    "cover": "cover.jpg",
+    "spine": "spine.webp"
   },
   {
     "id": "lift-a-finger",
@@ -113,7 +120,8 @@
       "package.json"
     ],
     "source": "LiftAFinger",
-    "cover": "cover.jpg"
+    "cover": "cover.jpg",
+    "spine": "spine.webp"
   },
   {
     "id": "from-scratch",
@@ -129,7 +137,8 @@
       "package.json"
     ],
     "source": "FromScratch",
-    "cover": "cover.jpg"
+    "cover": "cover.jpg",
+    "spine": "spine.webp"
   },
   {
     "id": "foiled-again",
@@ -145,7 +154,8 @@
       "package.json"
     ],
     "source": "FoiledAgain",
-    "cover": "cover.jpg"
+    "cover": "cover.jpg",
+    "spine": "spine.webp"
   },
   {
     "id": "beast-dressed",
@@ -161,7 +171,8 @@
       "package.json"
     ],
     "source": "BeastDressed",
-    "cover": "cover.jpg"
+    "cover": "cover.jpg",
+    "spine": "spine.webp"
   },
   {
     "id": "daylight-robbery",
@@ -177,7 +188,8 @@
       "package.json"
     ],
     "source": "DaylightRobbery",
-    "cover": "cover.jpg"
+    "cover": "cover.jpg",
+    "spine": "spine.webp"
   },
   {
     "id": "out-on-a-limb",
@@ -192,7 +204,8 @@
       "package.json"
     ],
     "source": "OutOnALimb",
-    "cover": "cover.jpg"
+    "cover": "cover.jpg",
+    "spine": "spine.webp"
   },
   {
     "id": "hit-the-ceiling",
@@ -208,6 +221,7 @@
       "package.json"
     ],
     "source": "HitTheCeiling",
-    "cover": "cover.jpg"
+    "cover": "cover.jpg",
+    "spine": "spine.webp"
   }
 ]
