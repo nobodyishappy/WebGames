@@ -178,5 +178,20 @@
     ],
     "source": "DaylightRobbery",
     "cover": "cover.jpg"
+  },
+  {
+    "id": "out-on-a-limb",
+    "title": "Out on a Limb",
+    "description": "Build robots out of spare parts and send them down a drowned metro, then into the foundry below it. They find their own way, fight their own fights and bring home better limbs. 200 levels, and it goes on while you are away.",
+    "controls": "WASD or arrow keys to walk, E to use a station, or just click. Runs go by themselves; click to patch a robot up or zap a machine. Mouse and keyboard only.",
+    "color": "#ffb02e",
+    "exclude": [
+      "test",
+      "README.md",
+      "cover.jpg",
+      "package.json"
+    ],
+    "source": "OutOnALimb",
+    "cover": "cover.jpg"
   }
 ]
