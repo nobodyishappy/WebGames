@@ -162,5 +162,21 @@
     ],
     "source": "BeastDressed",
     "cover": "cover.jpg"
+  },
+  {
+    "id": "daylight-robbery",
+    "title": "Daylight Robbery",
+    "description": "Land on a small green world and build a factory that covers it, then four more. Fire sails and rockets at the sun until you own every last ray, and keep the moths off your lights. Saves as you go.",
+    "controls": "WASD to walk, wheel to zoom from the ground out to the stars. Click to build, drag for belts, R turns, hold the left button on rocks to dig. Mouse and keyboard only.",
+    "color": "#ffc83d",
+    "exclude": [
+      "test",
+      "README.md",
+      "PLAN.md",
+      "cover.jpg",
+      "package.json"
+    ],
+    "source": "DaylightRobbery",
+    "cover": "cover.jpg"
   }
 ]

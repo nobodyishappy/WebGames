@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daylight Robbery</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5.500' fill='%23ffc83d'/%3E%3Cpath d='M1.500 6.500h13v3h-13z' fill='%23101a33'/%3E%3Ccircle cx='6' cy='8' r='1' fill='%23fff'/%3E%3Ccircle cx='10' cy='8' r='1' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="font/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+// If a file fails to load (a brief server or connection problem), try again a few times.
+function loadFailed() {
+  let tries = 3;
+  try { tries = Number(sessionStorage.getItem("daylight-robbery.tries")) || 0; sessionStorage.setItem("daylight-robbery.tries", tries < 3 ? tries + 1 : 0); } catch {}
+  if (tries < 3) setTimeout(() => location.reload(), 600 * (tries + 1));
+  else document.querySelector("#title .go").innerHTML = '<p>Daylight Robbery could not load. Check your connection.</p><button type="button" class="mainb" onclick="location.reload()">Try again</button>';
+}
+</script>
+<script type="module" src="js/main.js" onerror="loadFailed()"></script>
+</head>
+<body class="loading">
+<canvas id="view" aria-label="The game"></canvas>
+<div id="labels"></div>
+<div id="marks" aria-hidden="true"></div>
+<div id="hud" hidden>
+  <div id="left"><div id="top"></div><div id="goal"></div></div>
+  <div id="nav"></div>
+  <div id="news" role="status"></div>
+  <div id="queue"></div>
+  <div id="side" hidden></div>
+  <div id="mapside" hidden></div>
+  <div id="tool" hidden></div>
+  <div id="lookbar" hidden></div>
+  <div id="bar"></div>
+</div>
+<div id="sheet" hidden><header><h2></h2><button class="x" data-a="close" aria-label="Close">×</button></header><div class="body"></div></div>
+<div id="title"><div class="plate"><h1>Daylight Robbery</h1><p class="lead">Land on a small green world. Build a factory that covers it, then four more. Put a shell round the sun and keep every last ray.</p><div class="go"><p class="dim">Warming up…</p></div></div></div>
+<div id="won" hidden></div>
+<div id="hint" role="status"></div>
+<div id="tip" hidden></div>
+<input type="file" id="file" accept=".save" hidden>
+</body>
+</html>
