@@ -1,0 +1,17 @@
+// Colours and materials of the three flats. Slots: 0 dark base, 1 chrome, 2 pad cap, 3 glowing A, 4 rubber, 5 flipper, 6 second cap colour, 7 glowing B,
+// 8 gold or trim, 9 floorboards, 10 walls, 11 back wall, 12 black, 13 red, 14 and 15 furniture.
+import { lin } from './math.js';
+const steel = { c: '#c9d2dc', r: .16, m: 1 }, gold = { c: '#f0b04a', r: .24, m: 1 }, black = { c: '#0c0b10', r: .45 };
+const T = [
+  { a: '#ff2f92', b: '#ffae2e', key: '#ffe3d0', sky: '#6a4a9a', ground: '#2a1030', power: 1.15, slots: [{ c: '#25102f', r: .4 }, steel, { c: '#2a2433', r: .5 }, { c: '#ff3d9c', e: 1.6 }, { c: '#f4e6ea', r: .6 }, { c: '#fff4ea', r: .35 }, { c: '#ffb52e', r: .3 }, { c: '#ffb63a', e: 1.5 }, gold, { c: '#8a5230', p: 2, r: .5 }, { c: '#57218a', r: .28 }, { c: '#5a1440', p: 4, k: .8 }, black, { c: '#e01848', r: .35 }, { c: '#17131d', r: .55 }, { c: '#3b3346', r: .5, p: 8 }] },
+  { a: '#19d9d2', b: '#ff7d5e', key: '#eaf6ff', sky: '#4a8a9c', ground: '#0c2c38', power: 1.2, slots: [{ c: '#0b2c3a', r: .35 }, steel, { c: '#f6f1e6', r: .22 }, { c: '#35f0e4', e: 1.4 }, { c: '#ff8a5e', r: .55 }, { c: '#fbfdff', r: .25 }, { c: '#ff6a4a', r: .3 }, { c: '#ff9a62', e: 1.4 }, { c: '#d98a52', r: .25, m: 1 }, { c: '#6b4a38', p: 2 }, { c: '#12788a', r: .2 }, { c: '#2f9aa6', p: 3, r: .2 }, black, { c: '#e8364a', r: .3 }, { c: '#f4f8f8', r: .14 }, { c: '#ffd23e', r: .3 }] },
+  { a: '#ffb92e', b: '#ff3a2c', key: '#fff0d8', sky: '#6c6a58', ground: '#102018', power: 1.15, slots: [{ c: '#0c1c18', r: .3 }, steel, { c: '#f2b544', r: .25, m: 1 }, { c: '#ffc247', e: 1.5 }, { c: '#1a1a1e', r: .5 }, { c: '#fff6de', r: .25 }, { c: '#1d7a54', r: .3 }, { c: '#ff4a38', e: 1.5 }, gold, { c: '#4a2c1c', p: 2, r: .35 }, { c: '#145040', r: .22 }, { c: '#26443a', p: 4, k: .7 }, black, { c: '#d8202a', r: .3 }, { c: '#3a2418', p: 2, r: .3 }, { c: '#5b6670', r: .3, m: .9 }] },
+];
+// boss slots: skin, skin2, belly, acc, ink, white, glow, metal, trim, cloth, leather, ivory, red, pupil, cloth2, glow2
+const S = (c, o = {}) => ({ c, ...o });
+const BOSS = [
+  [S('#4fae4a', { r: .38 }), S('#2f7d3c', { r: .4 }), S('#f2dc92', { r: .45 }), S('#8a3bd0', { r: .3 }), S('#24061a', { r: .6 }), S('#fffaf2', { r: .15 }), S('#ff4a8a', { e: .6 }), S('#ffb938', { r: .2, m: 1 }), S('#f0184e', { r: .18 }), S('#a01a5e', { r: .6 }), S('#7a4a2c'), S('#fff6e0', { r: .2 }), S('#ff3b62', { r: .25 }), S('#140a18', { r: .1 }), S('#ffcf4a', { r: .45 }), S('#ffffff')],
+  [S('#ff6a4e', { r: .3 }), S('#d63d3c', { r: .35 }), S('#ffc8ac', { r: .35 }), S('#ff8fc0', { r: .5 }), S('#3c0d1e', { r: .5 }), S('#fffdf8', { r: .12 }), S('#ffe08a', { e: 1 }), S('#dfe6ea', { r: .2, m: 1 }), S('#fff2f4', { r: .5 }), S('#fff4ee', { r: .35, p: 10 }), S('#b0713c', { r: .5 }), S('#fff3dc', { r: .5 }), S('#f0204e', { r: .2 }), S('#1a0a20', { r: .1 }), S('#ff8fc0'), S('#26b8c4', { r: .22 })],
+  [S('#a58cb0', { r: .42 }), S('#c0708a', { r: .4 }), S('#d8c0c8'), S('#26324a'), S('#131016', { r: .3 }), S('#fbf7ee', { r: .3 }), S('#ff4030', { e: 2.2 }), S('#ffbe44', { r: .2, m: 1 }), S('#e8c070'), S('#2b3558', { r: .6, p: 5 }), S('#5a3a28'), S('#eef2f6', { r: .16, m: .75 }), S('#e01c24', { r: .16 }), S('#160c14', { r: .1 }), S('#1c2340', { r: .5 }), S('#ffffff')],
+];
+export const THEMES = T.map((t, i) => ({ ...t, boss: BOSS[i], env: { key: [-.34, 1, .42], power: t.power, keyCol: lin(t.key), sky: lin(t.sky), ground: lin(t.ground), a: lin(t.a), b: lin(t.b) } }));

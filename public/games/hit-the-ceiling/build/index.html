@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Hit the Ceiling</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a0a2a'/%3E%3Crect x='1' y='2' width='14' height='3' fill='%23ff2f92'/%3E%3Ccircle cx='8' cy='9.500' r='3.500' fill='%23e4eaf2'/%3E%3Ccircle cx='7' cy='8.500' r='1' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="font/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+// If a file fails to load (a brief server or connection problem), try again a few times.
+function loadFailed() {
+  let tries = 3;
+  try { tries = Number(sessionStorage.getItem("hit-the-ceiling.tries")) || 0; sessionStorage.setItem("hit-the-ceiling.tries", tries < 3 ? tries + 1 : 0); } catch {}
+  if (tries < 3) setTimeout(() => location.reload(), 600 * (tries + 1));
+  else document.getElementById("loading").innerHTML = '<p>Hit the Ceiling couldn\'t load. Check your connection.</p><button type="button" class="big" onclick="location.reload()">Try again</button>';
+}
+</script>
+<script type="module" src="js/main.js" onerror="loadFailed()"></script>
+</head>
+<body class="on-title">
+<canvas id="view" aria-label="The pinball table"></canvas>
+<div id="bar" aria-hidden="true"><div class="who"><b id="bname"></b><span id="bflat"></span></div><div class="hp"><i id="bghost"></i><i id="bhp"></i><u></u><u></u></div></div>
+<aside id="left">
+  <canvas id="dmd" role="img" aria-label="Score"></canvas>
+  <div id="balls"></div>
+  <dl id="keys"><div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Flippers</dd></div><div><dt><kbd>Space</kbd></dt><dd>Hold and let go to launch</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div></dl>
+</aside>
+<aside id="right">
+  <div id="ring">
+    <div class="node pads"><b>Pads</b><span id="npads"></span><div class="pips" id="pwind"></div></div>
+    <p class="link">wind the gates</p>
+    <div class="node gates"><b>Gates</b><span id="ngates"></span></div>
+    <p class="link">load the launchers</p>
+    <div class="node launch"><b>Launchers</b><span id="nlaunch"></span><div class="pips" id="pload"></div></div>
+    <p class="link">set the pads on fire</p>
+  </div>
+  <p id="tip"></p>
+</aside>
+<div id="call" role="status"></div>
+<div id="hint" hidden></div>
+<button id="pauseb" type="button" aria-label="Pause"><i></i><i></i></button>
+<main id="title"><div class="plate">
+  <h1><canvas id="logo" role="img" aria-label="Hit the Ceiling"></canvas></h1>
+  <p>The neighbours upstairs won't keep it down. <br>You have a pinball machine.</p>
+  <button type="button" class="big" id="start">Play</button>
+  <div id="floors" role="group" aria-label="Where to start"></div>
+  <p class="best" id="best"></p>
+</div></main>
+<div id="sheet" hidden><div class="plate" role="dialog" aria-modal="true" aria-labelledby="stitle"></div></div>
+<div id="loading"><p>Waking the neighbours…</p></div>
+</body>
+</html>

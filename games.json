@@ -193,5 +193,21 @@
     ],
     "source": "OutOnALimb",
     "cover": "cover.jpg"
+  },
+  {
+    "id": "hit-the-ceiling",
+    "title": "Hit the Ceiling",
+    "description": "The neighbours upstairs won't keep it down, and you have a pinball machine. Three tables, each with a boss at the top who bends the field: a singing toad, an octopus in her bath and a landlord with a magnet for a moustache.",
+    "controls": "Left and right arrows (or A and D) flip, hold Space and let go to launch, Esc pauses. On a phone, tap the left or right half to flip, and hold and let go to launch.",
+    "color": "#ff2f92",
+    "exclude": [
+      "test",
+      "art",
+      "README.md",
+      "cover.jpg",
+      "package.json"
+    ],
+    "source": "HitTheCeiling",
+    "cover": "cover.jpg"
   }
 ]
