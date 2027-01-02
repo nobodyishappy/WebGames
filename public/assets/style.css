@@ -100,12 +100,15 @@ a.box:hover, a.box:focus-visible { translate: 0 -1.1rem; }
   background: linear-gradient(90deg, #fff6 0 0.14em, transparent 0.14em 0.5em, #ffffff2e 0.5em 0.85em, transparent 0.85em calc(100% - 0.12em), #0005 calc(100% - 0.12em));
   pointer-events: none;
 }
-.insert-card { display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--game); color: var(--on-game); font-family: var(--display); font-stretch: condensed; font-weight: 700; line-height: 1; }
+.insert-card { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--game); color: var(--on-game); font-family: var(--display); font-stretch: condensed; font-weight: 700; line-height: 1; }
 .spine-brand, .spine-title { display: flex; align-items: center; writing-mode: vertical-rl; }
 .spine-brand { flex: none; justify-content: center; max-height: 5.5em; padding: 0.5em 0; overflow: hidden; background: #f4f1e6; color: #23211c; font-size: 0.9em; white-space: nowrap; }
 .spine-title { flex: 1; min-height: 0; padding: 0.4em 0; overflow: hidden; font-size: 1.35em; }
 .spine-title.medium { font-size: 1.1em; }
 .spine-title.long { font-size: 0.95em; }
+/* the title is part of the picture. It fills the card below the brand, and the foot lies on top */
+.spine-art { flex: 1; width: 100%; min-height: 0; object-fit: cover; }
+.spine-art + .spine-foot { position: absolute; inset: auto 0 0; }
 .spine-foot { flex: none; height: 0.95em; margin: 0 0.25em 0.3em; border-radius: 0.1em; background: linear-gradient(#b4371f, #b4371f) center / 60% 0.16em no-repeat #f4f1e6; }
 
 /* Front of a case: 12em wide at any size, so the shelf and the opened case match */
